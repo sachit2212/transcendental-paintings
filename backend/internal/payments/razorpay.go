@@ -33,7 +33,7 @@ func (g *Gateway) Mode() string {
 	if g.KeyID != "" && g.KeySecret != "" {
 		return "razorpay_test"
 	}
-	return "sandbox"
+	return "emulated"
 }
 
 type CreatedGatewayOrder struct {
@@ -52,10 +52,10 @@ func (g *Gateway) CreateOrder(ctx context.Context, receipt string, amountINR flo
 		return nil, fmt.Errorf("invalid order amount: %.2f", amountINR)
 	}
 
-	if g.Mode() == "sandbox" {
+	if g.Mode() == "emulated" {
 		return &CreatedGatewayOrder{
-			Gateway:        "sandbox",
-			GatewayOrderID: fmt.Sprintf("order_sandbox_%d", time.Now().UnixMilli()),
+			Gateway:        "emulated",
+			GatewayOrderID: fmt.Sprintf("order_emu_%d", time.Now().UnixMilli()),
 			AmountPaise:    amountPaise,
 			AmountINR:      amountINR,
 			Currency:       "INR",
@@ -107,8 +107,10 @@ func (g *Gateway) CreateOrder(ctx context.Context, receipt string, amountINR flo
 }
 
 func (g *Gateway) VerifySignature(gatewayOrderID, gatewayPaymentID, signature string) bool {
-	if strings.HasPrefix(gatewayOrderID, "order_sandbox_") {
-		return strings.HasPrefix(gatewayPaymentID, "pay_sandbox_") && signature == "sandbox_verified"
+	if strings.HasPrefix(gatewayOrderID, "order_sandbox_") || strings.HasPrefix(gatewayOrderID, "order_emu_") {
+		validPay := strings.HasPrefix(gatewayPaymentID, "pay_sandbox_") || strings.HasPrefix(gatewayPaymentID, "pay_emu_")
+		validSig := signature == "sandbox_verified" || signature == "emulated_verified"
+		return validPay && validSig
 	}
 	if g.KeySecret == "" || gatewayOrderID == "" || gatewayPaymentID == "" || signature == "" {
 		return false
