@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:transcendental_paintings_web/models/models.dart';
+import 'package:transcendental_paintings_web/pages/home_page.dart';
+import 'package:transcendental_paintings_web/pages/shop_page.dart';
+import 'package:transcendental_paintings_web/state/app_state.dart';
 import 'package:transcendental_paintings_web/theme/brand_theme.dart';
 import 'package:transcendental_paintings_web/widgets/product_card.dart';
 
-void main() {
-  testWidgets('ProductCard renders title, collection, size, and INR price', (tester) async {
-    final sample = Product(
+Product _sampleProduct() => Product(
       id: 'prod_1',
       slug: 'mirror-mosaic-mini-4in',
       sku: 'TP-MOS-008',
@@ -28,6 +29,9 @@ void main() {
       seoDescription: '',
     );
 
+void main() {
+  testWidgets('ProductCard renders title, collection, size, and INR price', (tester) async {
+    final sample = _sampleProduct();
     var added = false;
     await tester.pumpWidget(
       MaterialApp(
@@ -51,5 +55,36 @@ void main() {
     expect(find.text('₹130'), findsOneWidget);
     await tester.tap(find.text('Add'));
     expect(added, isTrue);
+  });
+
+  testWidgets('HomePage and ShopPage render cleanly on 375px mobile viewport without overflow', (tester) async {
+    tester.view.physicalSize = const Size(375, 812);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final state = AppState();
+    state.publicProducts = [_sampleProduct()];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: BrandTheme.light(),
+        home: Scaffold(
+          body: HomePage(state: state, onNavigate: (_, {collection}) {}),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('TRANSCENDENTAL'), findsOneWidget);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: BrandTheme.light(),
+        home: Scaffold(
+          body: ShopPage(state: state),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('ART CATALOGUE'), findsOneWidget);
   });
 }

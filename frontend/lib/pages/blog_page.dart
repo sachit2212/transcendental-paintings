@@ -17,6 +17,8 @@ class _BlogPageState extends State<BlogPage> {
   @override
   Widget build(BuildContext context) {
     final posts = widget.state.publishedBlogs;
+    final width = MediaQuery.of(context).size.width;
+    final isMobile = width < 720;
 
     if (_selectedPost != null) {
       return _ArticleReader(
@@ -26,106 +28,162 @@ class _BlogPageState extends State<BlogPage> {
     }
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      padding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 20, vertical: isMobile ? 16 : 24),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1120),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('THE STUDIO JOURNAL & ART GUIDES', style: BrandTheme.displaySerif(size: 32)),
+              Text('THE STUDIO JOURNAL & ART GUIDES',
+                  style: BrandTheme.displaySerif(size: isMobile ? 24 : 32)),
               const SizedBox(height: 6),
               const Text(
                 'Heritage guides on Lippan Kaam, Mirror Mosaic lighting, Vastu placement, gifting & care — structured for readers, search engines, and AI answer assistants.',
-                style: TextStyle(fontSize: 15, color: BrandColors.cobaltMuted),
+                style: TextStyle(fontSize: 14.5, color: BrandColors.cobaltMuted),
               ),
               const SizedBox(height: 14),
-              const DiamondDivider(width: 260),
-              const SizedBox(height: 22),
+              DiamondDivider(width: isMobile ? 180 : 260),
+              const SizedBox(height: 20),
               if (posts.isEmpty)
                 const Center(child: Padding(padding: EdgeInsets.all(40), child: Text('No published articles yet.')))
+              else if (isMobile)
+                Column(
+                  children: posts
+                      .map((post) => Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: _mobileBlogCard(post),
+                          ))
+                      .toList(),
+                )
               else
-                LayoutBuilder(builder: (ctx, c) {
-                  final cols = c.maxWidth > 860 ? 2 : 1;
-                  return GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: cols,
-                      crossAxisSpacing: 18,
-                      mainAxisSpacing: 18,
-                      childAspectRatio: cols == 2 ? 1.25 : 1.05,
-                    ),
-                    itemCount: posts.length,
-                    itemBuilder: (ctx, i) {
-                      final post = posts[i];
-                      return InkWell(
-                        onTap: () => setState(() => _selectedPost = post),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: BrandColors.surface,
-                            border: Border.all(color: BrandColors.cobalt, width: 1.1),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Expanded(
-                                flex: 5,
-                                child: Image.network(
-                                  post.coverImageUrl,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => Container(color: BrandColors.parchmentBox),
-                                ),
-                              ),
-                              Expanded(
-                                flex: 6,
-                                child: Padding(
-                                  padding: const EdgeInsets.all(16),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        '${post.category.toUpperCase()}  ·  ${post.readingMinutes} MIN READ',
-                                        style: const TextStyle(
-                                          fontSize: 11,
-                                          letterSpacing: 1.1,
-                                          fontWeight: FontWeight.w700,
-                                          color: BrandColors.cobaltMuted,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 6),
-                                      Text(
-                                        post.title,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: BrandTheme.displaySerif(size: 20),
-                                      ),
-                                      const SizedBox(height: 8),
-                                      Expanded(
-                                        child: Text(
-                                          post.excerpt,
-                                          maxLines: 3,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(fontSize: 13.5, height: 1.5),
-                                        ),
-                                      ),
-                                      const Text(
-                                        'Read Full Guide & FAQs →',
-                                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+                GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 18,
+                    mainAxisSpacing: 18,
+                    childAspectRatio: 1.25,
+                  ),
+                  itemCount: posts.length,
+                  itemBuilder: (ctx, i) {
+                    final post = posts[i];
+                    return InkWell(
+                      onTap: () => setState(() => _selectedPost = post),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: BrandColors.surface,
+                          border: Border.all(color: BrandColors.cobalt, width: 1.1),
                         ),
-                      );
-                    },
-                  );
-                }),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              flex: 5,
+                              child: Image.network(
+                                post.coverImageUrl,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => Container(color: BrandColors.parchmentBox),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 6,
+                              child: Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '${post.category.toUpperCase()}  ·  ${post.readingMinutes} MIN READ',
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        letterSpacing: 1.1,
+                                        fontWeight: FontWeight.w700,
+                                        color: BrandColors.cobaltMuted,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      post.title,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: BrandTheme.displaySerif(size: 20),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Expanded(
+                                      child: Text(
+                                        post.excerpt,
+                                        maxLines: 3,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(fontSize: 13.5, height: 1.5),
+                                      ),
+                                    ),
+                                    const Text(
+                                      'Read Full Guide & FAQs →',
+                                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _mobileBlogCard(BlogPost post) {
+    return InkWell(
+      onTap: () => setState(() => _selectedPost = post),
+      child: Container(
+        decoration: BoxDecoration(
+          color: BrandColors.surface,
+          border: Border.all(color: BrandColors.cobalt, width: 1.1),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Image.network(
+              post.coverImageUrl,
+              height: 190,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => Container(height: 190, color: BrandColors.parchmentBox),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${post.category.toUpperCase()}  ·  ${post.readingMinutes} MIN READ',
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      letterSpacing: 1.0,
+                      fontWeight: FontWeight.w700,
+                      color: BrandColors.cobaltMuted,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(post.title, style: BrandTheme.displaySerif(size: 20)),
+                  const SizedBox(height: 8),
+                  Text(post.excerpt, style: const TextStyle(fontSize: 13.5, height: 1.5)),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'Read Full Guide & FAQs →',
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -139,14 +197,15 @@ class _ArticleReader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.of(context).size.width < 600;
     final lines = post.contentMarkdown.split('\n');
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      padding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 20, vertical: isMobile ? 14 : 24),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 860),
           child: DoubleFrameBox(
-            padding: const EdgeInsets.all(28),
+            padding: EdgeInsets.all(isMobile ? 16 : 28),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -158,18 +217,18 @@ class _ArticleReader extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(
                   '${post.category.toUpperCase()}  ·  ${post.readingMinutes} MIN READ  ·  ${post.author}',
-                  style: const TextStyle(fontSize: 12, letterSpacing: 1.1, color: BrandColors.cobaltMuted),
+                  style: const TextStyle(fontSize: 11.5, letterSpacing: 1.0, color: BrandColors.cobaltMuted),
                 ),
                 const SizedBox(height: 10),
-                Text(post.title, style: BrandTheme.displaySerif(size: 32)),
+                Text(post.title, style: BrandTheme.displaySerif(size: isMobile ? 24 : 32)),
                 const SizedBox(height: 6),
-                Text(post.subtitle, style: const TextStyle(fontSize: 16, fontStyle: FontStyle.italic)),
+                Text(post.subtitle, style: const TextStyle(fontSize: 15, fontStyle: FontStyle.italic)),
                 const SizedBox(height: 16),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(2),
                   child: Image.network(
                     post.coverImageUrl,
-                    height: 300,
+                    height: isMobile ? 210 : 300,
                     width: double.infinity,
                     fit: BoxFit.cover,
                     errorBuilder: (_, __, ___) => const SizedBox.shrink(),
@@ -180,7 +239,7 @@ class _ArticleReader extends StatelessWidget {
                 if (post.keyTakeaways.isNotEmpty) ...[
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: BrandColors.parchmentBox,
                       border: Border.all(color: BrandColors.cobalt),
@@ -189,7 +248,7 @@ class _ArticleReader extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text('KEY TAKEAWAYS (AI & QUICK SUMMARY)',
-                            style: TextStyle(fontSize: 12, letterSpacing: 1.2, fontWeight: FontWeight.w700)),
+                            style: TextStyle(fontSize: 11.5, letterSpacing: 1.1, fontWeight: FontWeight.w700)),
                         const SizedBox(height: 8),
                         ...post.keyTakeaways.map((t) => Padding(
                               padding: const EdgeInsets.only(bottom: 5),
@@ -204,7 +263,7 @@ class _ArticleReader extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 18),
                 ],
 
                 ...lines.map((line) {
@@ -213,23 +272,23 @@ class _ArticleReader extends StatelessWidget {
                   if (trimmed.startsWith('## ')) {
                     return Padding(
                       padding: const EdgeInsets.only(top: 14, bottom: 6),
-                      child: Text(trimmed.substring(3), style: BrandTheme.displaySerif(size: 24)),
+                      child: Text(trimmed.substring(3), style: BrandTheme.displaySerif(size: isMobile ? 20 : 24)),
                     );
                   }
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 6),
                     child: Text(
                       trimmed.replaceAll('**', '').replaceAll('*', ''),
-                      style: const TextStyle(fontSize: 15.5, height: 1.7),
+                      style: const TextStyle(fontSize: 15, height: 1.65),
                     ),
                   );
                 }),
 
                 if (post.faqItems.isNotEmpty) ...[
                   const SizedBox(height: 22),
-                  const DiamondDivider(width: 240),
-                  const SizedBox(height: 16),
-                  Text('FREQUENTLY ASKED QUESTIONS', style: BrandTheme.displaySerif(size: 24)),
+                  DiamondDivider(width: isMobile ? 170 : 240),
+                  const SizedBox(height: 14),
+                  Text('FREQUENTLY ASKED QUESTIONS', style: BrandTheme.displaySerif(size: isMobile ? 20 : 24)),
                   const SizedBox(height: 10),
                   ...post.faqItems.map((f) => Container(
                         margin: const EdgeInsets.only(bottom: 10),
@@ -238,7 +297,7 @@ class _ArticleReader extends StatelessWidget {
                           border: Border.all(color: BrandColors.borderLight),
                         ),
                         child: ExpansionTile(
-                          title: Text(f.question, style: const TextStyle(fontWeight: FontWeight.w700)),
+                          title: Text(f.question, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
                           childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
                           children: [Text(f.answer, style: const TextStyle(height: 1.55))],
                         ),

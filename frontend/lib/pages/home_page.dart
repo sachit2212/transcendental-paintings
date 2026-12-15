@@ -16,10 +16,13 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final featured = state.publicProducts.where((p) => p.featured).take(6).toList();
-    final isWide = MediaQuery.of(context).size.width > 860;
+    final width = MediaQuery.of(context).size.width;
+    final isWide = width > 860;
+    final isMobile = width < 560;
+    final cols = isWide ? 3 : (width > 560 ? 2 : 1);
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      padding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 20, vertical: isMobile ? 14 : 24),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1180),
@@ -28,7 +31,10 @@ class HomePage extends StatelessWidget {
             children: [
               // Cover Frame matching PPT Slide 1
               DoubleFrameBox(
-                padding: EdgeInsets.symmetric(horizontal: isWide ? 48 : 20, vertical: isWide ? 42 : 24),
+                padding: EdgeInsets.symmetric(
+                  horizontal: isWide ? 48 : (isMobile ? 14 : 24),
+                  vertical: isWide ? 42 : (isMobile ? 20 : 28),
+                ),
                 child: isWide
                     ? Row(
                         children: [
@@ -43,7 +49,7 @@ class HomePage extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 48),
-                          Expanded(child: _heroTextColumn()),
+                          Expanded(child: _heroTextColumn(isMobile: false)),
                         ],
                       )
                     : Column(
@@ -52,47 +58,52 @@ class HomePage extends StatelessWidget {
                             borderRadius: BorderRadius.circular(120),
                             child: Image.network(
                               '/assets/catalog/brand-mandala-cover.jpg',
-                              width: 190,
-                              height: 190,
+                              width: isMobile ? 155 : 195,
+                              height: isMobile ? 155 : 195,
                               fit: BoxFit.cover,
                             ),
                           ),
-                          const SizedBox(height: 20),
-                          _heroTextColumn(),
+                          const SizedBox(height: 16),
+                          _heroTextColumn(isMobile: isMobile),
                         ],
                       ),
               ),
-              const SizedBox(height: 36),
+              SizedBox(height: isMobile ? 24 : 36),
 
               // Collections Ribbon
               Center(
                 child: Column(
                   children: [
-                    Text('CURATED COLLECTIONS', style: BrandTheme.displaySerif(size: 28)),
+                    Text('CURATED COLLECTIONS',
+                        textAlign: TextAlign.center,
+                        style: BrandTheme.displaySerif(size: isMobile ? 22 : 28)),
                     const SizedBox(height: 8),
-                    const DiamondDivider(),
+                    DiamondDivider(width: isMobile ? 170 : 240),
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
               Wrap(
-                spacing: 12,
-                runSpacing: 12,
+                spacing: isMobile ? 8 : 12,
+                runSpacing: isMobile ? 8 : 12,
                 alignment: WrapAlignment.center,
                 children: state.collections.where((c) => c != 'All').map((col) {
                   return InkWell(
                     onTap: () => onNavigate(1, collection: col),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isMobile ? 12 : 18,
+                        vertical: isMobile ? 9 : 12,
+                      ),
                       decoration: BoxDecoration(
                         color: BrandColors.parchmentBox,
                         border: Border.all(color: BrandColors.cobalt, width: 1),
                       ),
                       child: Text(
                         col.toUpperCase(),
-                        style: const TextStyle(
-                          fontSize: 12,
-                          letterSpacing: 1.2,
+                        style: TextStyle(
+                          fontSize: isMobile ? 11 : 12,
+                          letterSpacing: 1.1,
                           fontWeight: FontWeight.w700,
                           color: BrandColors.cobalt,
                         ),
@@ -101,20 +112,23 @@ class HomePage extends StatelessWidget {
                   );
                 }).toList(),
               ),
-              const SizedBox(height: 40),
+              SizedBox(height: isMobile ? 28 : 40),
 
               // Featured Pieces
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 4,
                 children: [
-                  Text('SIGNATURE HANDCRAFTED PIECES', style: BrandTheme.displaySerif(size: 26)),
+                  Text('SIGNATURE HANDCRAFTED PIECES', style: BrandTheme.displaySerif(size: isMobile ? 20 : 26)),
                   TextButton(
                     onPressed: () => onNavigate(1),
                     child: const Text('Explore All Artworks →'),
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               if (state.loading)
                 const Center(child: Padding(padding: EdgeInsets.all(40), child: CircularProgressIndicator()))
               else
@@ -122,10 +136,10 @@ class HomePage extends StatelessWidget {
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: isWide ? 3 : (MediaQuery.of(context).size.width > 560 ? 2 : 1),
-                    crossAxisSpacing: 18,
-                    mainAxisSpacing: 18,
-                    childAspectRatio: 0.78,
+                    crossAxisCount: cols,
+                    crossAxisSpacing: 16,
+                    mainAxisSpacing: 16,
+                    childAspectRatio: cols == 1 ? 0.92 : 0.78,
                   ),
                   itemCount: featured.length,
                   itemBuilder: (ctx, idx) {
@@ -142,28 +156,35 @@ class HomePage extends StatelessWidget {
                     );
                   },
                 ),
-              const SizedBox(height: 44),
+              SizedBox(height: isMobile ? 28 : 44),
 
               // Studio Story & Editorial CTA
               DoubleFrameBox(
                 backgroundColor: BrandColors.parchmentBox,
-                padding: const EdgeInsets.all(28),
+                padding: EdgeInsets.all(isMobile ? 18 : 28),
                 child: Column(
                   children: [
-                    Text('TRADITION · ART · TIMELESS BEAUTY',
-                        style: const TextStyle(letterSpacing: 2.2, fontWeight: FontWeight.w700, fontSize: 12)),
-                    const SizedBox(height: 12),
-                    Text('Crafted by Hand, Inspired by Heritage', style: BrandTheme.displaySerif(size: 28)),
-                    const SizedBox(height: 12),
+                    const Text(
+                      'TRADITION · ART · TIMELESS BEAUTY',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(letterSpacing: 2.0, fontWeight: FontWeight.w700, fontSize: 11.5),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      'Crafted by Hand, Inspired by Heritage',
+                      textAlign: TextAlign.center,
+                      style: BrandTheme.displaySerif(size: isMobile ? 22 : 28),
+                    ),
+                    const SizedBox(height: 10),
                     const Text(
                       'Each mandala, mirror mosaic, illuminated Jarokha, coaster, T-light holder, and wall clock is thoughtfully handmade in India using Lippan clay relief, hand-placed mirrors, and precision dot artistry.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 15, height: 1.6),
+                      style: TextStyle(fontSize: 14.5, height: 1.6),
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 16),
                     Wrap(
-                      spacing: 16,
-                      runSpacing: 12,
+                      spacing: 12,
+                      runSpacing: 10,
                       alignment: WrapAlignment.center,
                       children: [
                         ElevatedButton(
@@ -179,14 +200,17 @@ class HomePage extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 22),
               Center(
                 child: Column(
                   children: [
-                    Text('Made by Drashti', style: BrandTheme.scriptSignature(size: 26)),
+                    Text('Made by Drashti', style: BrandTheme.scriptSignature(size: 25)),
                     const SizedBox(height: 6),
-                    const Text('📞 +91 9930643066   |   Instagram: @transcendental_paintings',
-                        style: TextStyle(fontSize: 13, color: BrandColors.cobaltMuted)),
+                    const Text(
+                      '📞 +91 9930643066  ·  Instagram: @transcendental_paintings',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 12.5, color: BrandColors.cobaltMuted),
+                    ),
                   ],
                 ),
               ),
@@ -197,36 +221,42 @@ class HomePage extends StatelessWidget {
     );
   }
 
-  Widget _heroTextColumn() {
+  Widget _heroTextColumn({required bool isMobile}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Text(
           'TRANSCENDENTAL',
           textAlign: TextAlign.center,
-          style: BrandTheme.displaySerif(size: 40, weight: FontWeight.w700),
+          style: BrandTheme.displaySerif(size: isMobile ? 26 : 40, weight: FontWeight.w700),
         ),
         const SizedBox(height: 4),
-        const Text(
+        Text(
           'P  A  I  N  T  I  N  G  S',
-          style: TextStyle(fontSize: 16, letterSpacing: 4.5, fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 14),
-        const Text(
-          'LIPPAN ART   ·   MIRROR MOSAIC   ·   DOT ART',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 12, letterSpacing: 2.0, fontWeight: FontWeight.w600),
+          style: TextStyle(
+            fontSize: isMobile ? 12.5 : 16,
+            letterSpacing: isMobile ? 2.8 : 4.5,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 12),
+        const Text(
+          'LIPPAN ART  ·  MIRROR MOSAIC  ·  DOT ART',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 11.5, letterSpacing: 1.6, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 8),
-        const Text(
+        Text(
           'Handcrafted Art | Timeless Beauty',
-          style: TextStyle(fontSize: 18, fontStyle: FontStyle.italic),
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: isMobile ? 15.5 : 18, fontStyle: FontStyle.italic),
         ),
-        const SizedBox(height: 14),
-        const DiamondDivider(width: 240),
         const SizedBox(height: 12),
-        Text('Made by Drashti', style: BrandTheme.scriptSignature(size: 26)),
-        const SizedBox(height: 18),
+        DiamondDivider(width: isMobile ? 170 : 240),
+        const SizedBox(height: 10),
+        Text('Made by Drashti', style: BrandTheme.scriptSignature(size: isMobile ? 23 : 26)),
+        const SizedBox(height: 16),
         Wrap(
           spacing: 12,
           runSpacing: 10,

@@ -49,18 +49,22 @@ class _CMSPageState extends State<CMSPage> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.of(context).size.width < 600;
+
     if (!widget.state.cmsAuthenticated) {
       return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
+        child: SingleChildScrollView(
+          padding: EdgeInsets.all(isMobile ? 16 : 24),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 460),
             child: DoubleFrameBox(
-              padding: const EdgeInsets.all(28),
+              padding: EdgeInsets.all(isMobile ? 18 : 28),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('STUDIO CMS & CUSTOMER SUCCESS', style: BrandTheme.displaySerif(size: 24)),
+                  Text('STUDIO CMS & CUSTOMER SUCCESS',
+                      textAlign: TextAlign.center,
+                      style: BrandTheme.displaySerif(size: isMobile ? 21 : 24)),
                   const SizedBox(height: 8),
                   const Text(
                     'Sign in to upload, view, edit, list/delist products, manage customers & support tickets, and publish SEO/AEO blogs.',
@@ -106,7 +110,7 @@ class _CMSPageState extends State<CMSPage> with SingleTickerProviderStateMixin {
       children: [
         Container(
           color: BrandColors.parchmentBox,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
           child: Row(
             children: [
               Expanded(
@@ -116,10 +120,10 @@ class _CMSPageState extends State<CMSPage> with SingleTickerProviderStateMixin {
                   labelColor: BrandColors.cobalt,
                   indicatorColor: BrandColors.cobalt,
                   tabs: [
-                    Tab(text: 'Products CMS (${widget.state.cmsProducts.length})'),
-                    Tab(text: 'Customers & Success (${widget.state.cmsCustomers.length})'),
+                    Tab(text: 'Products (${widget.state.cmsProducts.length})'),
+                    Tab(text: 'Customers (${widget.state.cmsCustomers.length})'),
                     Tab(text: 'Orders (${widget.state.cmsOrders.length})'),
-                    Tab(text: 'SEO/AEO Blogs (${widget.state.cmsBlogs.length})'),
+                    Tab(text: 'Blogs (${widget.state.cmsBlogs.length})'),
                   ],
                 ),
               ),
@@ -135,10 +139,10 @@ class _CMSPageState extends State<CMSPage> with SingleTickerProviderStateMixin {
           child: TabBarView(
             controller: _tabs,
             children: [
-              _buildProductsTab(),
-              _buildCustomersSuccessTab(),
-              _buildOrdersTab(),
-              _buildBlogsTab(),
+              _buildProductsTab(isMobile),
+              _buildCustomersSuccessTab(isMobile),
+              _buildOrdersTab(isMobile),
+              _buildBlogsTab(isMobile),
             ],
           ),
         ),
@@ -146,7 +150,7 @@ class _CMSPageState extends State<CMSPage> with SingleTickerProviderStateMixin {
     );
   }
 
-  Widget _buildProductsTab() {
+  Widget _buildProductsTab(bool isMobile) {
     final filtered = widget.state.cmsProducts.where((p) {
       if (_prodFilter == 'listed' && !p.isListed) return false;
       if (_prodFilter == 'delisted' && p.isListed) return false;
@@ -160,7 +164,7 @@ class _CMSPageState extends State<CMSPage> with SingleTickerProviderStateMixin {
     }).toList();
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(isMobile ? 12 : 20),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1180),
@@ -168,16 +172,18 @@ class _CMSPageState extends State<CMSPage> with SingleTickerProviderStateMixin {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Wrap(
-                spacing: 12,
+                spacing: 10,
                 runSpacing: 10,
                 alignment: WrapAlignment.spaceBetween,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       SizedBox(
-                        width: 240,
+                        width: isMobile ? 210 : 250,
                         child: TextField(
                           decoration: const InputDecoration(
                             hintText: 'Search SKU, title, collection',
@@ -187,7 +193,6 @@ class _CMSPageState extends State<CMSPage> with SingleTickerProviderStateMixin {
                           onChanged: (v) => setState(() => _prodSearch = v),
                         ),
                       ),
-                      const SizedBox(width: 10),
                       DropdownButton<String>(
                         value: _prodFilter,
                         items: const [
@@ -216,71 +221,108 @@ class _CMSPageState extends State<CMSPage> with SingleTickerProviderStateMixin {
                         color: p.isListed ? BrandColors.cobalt : BrandColors.borderLight,
                       ),
                     ),
-                    child: Row(
-                      children: [
-                        Image.network(
-                          p.imageUrl,
-                          width: 68,
-                          height: 68,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => const SizedBox(width: 68, height: 68, child: Icon(Icons.image)),
+                    child: LayoutBuilder(builder: (ctx, box) {
+                      final narrow = box.maxWidth < 600;
+                      final badge = Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        color: p.isListed ? BrandColors.success : BrandColors.warning,
+                        child: Text(
+                          p.isListed ? 'LISTED' : 'DELISTED',
+                          style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700),
                         ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                      );
+                      final controls = Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Switch(
+                            value: p.isListed,
+                            activeColor: BrandColors.success,
+                            onChanged: (val) async {
+                              await widget.state.api.cmsToggleListing(p.id, val);
+                              await widget.state.refreshCMSData();
+                            },
+                          ),
+                          Text(p.isListed ? 'Listed' : 'Delisted', style: const TextStyle(fontSize: 11.5)),
+                          const SizedBox(width: 6),
+                          IconButton(
+                            tooltip: 'View / Edit Product',
+                            icon: const Icon(Icons.edit_outlined, color: BrandColors.cobalt),
+                            onPressed: () => _openProductEditor(p),
+                          ),
+                          IconButton(
+                            tooltip: 'Delete Product',
+                            icon: const Icon(Icons.delete_outline, color: BrandColors.danger),
+                            onPressed: () async {
+                              await widget.state.api.cmsDeleteProduct(p.id);
+                              await widget.state.refreshCMSData();
+                            },
+                          ),
+                        ],
+                      );
+
+                      final details = Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
                             children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(p.title, style: BrandTheme.displaySerif(size: 19)),
-                                  ),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                    color: p.isListed ? BrandColors.success : BrandColors.warning,
-                                    child: Text(
-                                      p.isListed ? 'LISTED' : 'DELISTED',
-                                      style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700),
-                                    ),
-                                  ),
-                                ],
+                              Expanded(
+                                child: Text(p.title,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: BrandTheme.displaySerif(size: narrow ? 17 : 19)),
                               ),
-                              const SizedBox(height: 4),
-                              Text('${p.collection} · ${p.size} · SKU ${p.sku} · Stock: ${p.stock}'),
-                              Text('₹${p.priceInr.toStringAsFixed(0)}',
-                                  style: const TextStyle(fontWeight: FontWeight.w700)),
+                              const SizedBox(width: 8),
+                              badge,
                             ],
                           ),
-                        ),
-                        const SizedBox(width: 10),
-                        Column(
+                          const SizedBox(height: 4),
+                          Text('${p.collection} · ${p.size} · SKU ${p.sku} · Stock: ${p.stock}',
+                              style: const TextStyle(fontSize: 12.5)),
+                          Text('₹${p.priceInr.toStringAsFixed(0)}',
+                              style: const TextStyle(fontWeight: FontWeight.w700)),
+                        ],
+                      );
+
+                      if (narrow) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Switch(
-                              value: p.isListed,
-                              activeColor: BrandColors.success,
-                              onChanged: (val) async {
-                                await widget.state.api.cmsToggleListing(p.id, val);
-                                await widget.state.refreshCMSData();
-                              },
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Image.network(
+                                  p.imageUrl,
+                                  width: 60,
+                                  height: 60,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => const SizedBox(width: 60, height: 60, child: Icon(Icons.image)),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(child: details),
+                              ],
                             ),
-                            Text(p.isListed ? 'Listed' : 'Delisted', style: const TextStyle(fontSize: 11)),
+                            const SizedBox(height: 8),
+                            Align(alignment: Alignment.centerRight, child: controls),
                           ],
-                        ),
-                        IconButton(
-                          tooltip: 'View / Edit Product',
-                          icon: const Icon(Icons.edit_outlined, color: BrandColors.cobalt),
-                          onPressed: () => _openProductEditor(p),
-                        ),
-                        IconButton(
-                          tooltip: 'Delete Product',
-                          icon: const Icon(Icons.delete_outline, color: BrandColors.danger),
-                          onPressed: () async {
-                            await widget.state.api.cmsDeleteProduct(p.id);
-                            await widget.state.refreshCMSData();
-                          },
-                        ),
-                      ],
-                    ),
+                        );
+                      }
+
+                      return Row(
+                        children: [
+                          Image.network(
+                            p.imageUrl,
+                            width: 68,
+                            height: 68,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => const SizedBox(width: 68, height: 68, child: Icon(Icons.image)),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(child: details),
+                          const SizedBox(width: 10),
+                          controls,
+                        ],
+                      );
+                    }),
                   )),
             ],
           ),
@@ -306,150 +348,181 @@ class _CMSPageState extends State<CMSPage> with SingleTickerProviderStateMixin {
     bool featured = existing?.featured ?? false;
     bool uploading = false;
 
+    final isMobile = MediaQuery.of(context).size.width < 600;
     await showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => Dialog(
           backgroundColor: BrandColors.ivory,
+          insetPadding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 40, vertical: 20),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 660),
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(existing == null ? 'UPLOAD NEW PRODUCT' : 'VIEW & EDIT PRODUCT',
-                      style: BrandTheme.displaySerif(size: 24)),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Image.network(
-                        imgCtrl.text,
-                        width: 84,
-                        height: 84,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
-                          width: 84,
-                          height: 84,
-                          color: BrandColors.parchmentBox,
-                          child: const Icon(Icons.image),
+              padding: EdgeInsets.all(isMobile ? 16 : 24),
+              child: LayoutBuilder(builder: (ctx, box) {
+                final narrow = box.maxWidth < 480;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(existing == null ? 'UPLOAD NEW PRODUCT' : 'VIEW & EDIT PRODUCT',
+                        style: BrandTheme.displaySerif(size: isMobile ? 21 : 24)),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Image.network(
+                          imgCtrl.text,
+                          width: 72,
+                          height: 72,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Container(
+                            width: 72,
+                            height: 72,
+                            color: BrandColors.parchmentBox,
+                            child: const Icon(Icons.image),
+                          ),
                         ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              TextField(controller: imgCtrl, decoration: const InputDecoration(labelText: 'Image URL', isDense: true)),
+                              const SizedBox(height: 8),
+                              OutlinedButton.icon(
+                                onPressed: uploading
+                                    ? null
+                                    : () async {
+                                        final picked = await pickImageBytes();
+                                        if (picked == null) return;
+                                        setLocal(() => uploading = true);
+                                        try {
+                                          final url = await widget.state.api.cmsUploadImage(picked.name, picked.bytes);
+                                          setLocal(() {
+                                            imgCtrl.text = url;
+                                            uploading = false;
+                                          });
+                                        } catch (_) {
+                                          setLocal(() => uploading = false);
+                                        }
+                                      },
+                                icon: const Icon(Icons.upload_file),
+                                label: Text(uploading ? 'Uploading...' : 'Upload Image File'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(controller: titleCtrl, decoration: const InputDecoration(labelText: 'Product Title *')),
+                    const SizedBox(height: 10),
+                    if (narrow) ...[
+                      TextField(controller: colCtrl, decoration: const InputDecoration(labelText: 'Collection')),
+                      const SizedBox(height: 10),
+                      TextField(controller: catCtrl, decoration: const InputDecoration(labelText: 'Category')),
+                      const SizedBox(height: 10),
+                      TextField(controller: sizeCtrl, decoration: const InputDecoration(labelText: 'Size')),
+                      const SizedBox(height: 10),
+                      TextField(controller: skuCtrl, decoration: const InputDecoration(labelText: 'SKU')),
+                      const SizedBox(height: 10),
+                      TextField(controller: priceCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Price (INR) *')),
+                      const SizedBox(height: 10),
+                      TextField(controller: stockCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Stock Qty')),
+                    ] else ...[
+                      Row(
+                        children: [
+                          Expanded(child: TextField(controller: colCtrl, decoration: const InputDecoration(labelText: 'Collection'))),
+                          const SizedBox(width: 10),
+                          Expanded(child: TextField(controller: catCtrl, decoration: const InputDecoration(labelText: 'Category'))),
+                        ],
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(child: TextField(controller: sizeCtrl, decoration: const InputDecoration(labelText: 'Size'))),
+                          const SizedBox(width: 10),
+                          Expanded(child: TextField(controller: skuCtrl, decoration: const InputDecoration(labelText: 'SKU'))),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(child: TextField(controller: priceCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Price (INR) *'))),
+                          const SizedBox(width: 10),
+                          Expanded(child: TextField(controller: stockCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Stock Qty'))),
+                        ],
+                      ),
+                    ],
+                    const SizedBox(height: 10),
+                    TextField(controller: medCtrl, decoration: const InputDecoration(labelText: 'Medium')),
+                    const SizedBox(height: 10),
+                    TextField(controller: descCtrl, maxLines: 3, decoration: const InputDecoration(labelText: 'Description')),
+                    const SizedBox(height: 10),
+                    TextField(controller: seoTitleCtrl, decoration: const InputDecoration(labelText: 'SEO Title (optional)')),
+                    const SizedBox(height: 10),
+                    TextField(controller: seoDescCtrl, decoration: const InputDecoration(labelText: 'SEO Meta Description (optional)')),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 16,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            TextField(controller: imgCtrl, decoration: const InputDecoration(labelText: 'Image URL', isDense: true)),
-                            const SizedBox(height: 8),
-                            OutlinedButton.icon(
-                              onPressed: uploading
-                                  ? null
-                                  : () async {
-                                      final picked = await pickImageBytes();
-                                      if (picked == null) return;
-                                      setLocal(() => uploading = true);
-                                      try {
-                                        final url = await widget.state.api.cmsUploadImage(picked.name, picked.bytes);
-                                        setLocal(() {
-                                          imgCtrl.text = url;
-                                          uploading = false;
-                                        });
-                                      } catch (_) {
-                                        setLocal(() => uploading = false);
-                                      }
-                                    },
-                              icon: const Icon(Icons.upload_file),
-                              label: Text(uploading ? 'Uploading...' : 'Upload Image File'),
-                            ),
+                            Switch(value: isListed, onChanged: (v) => setLocal(() => isListed = v)),
+                            const Text('Listed on Storefront'),
                           ],
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(controller: titleCtrl, decoration: const InputDecoration(labelText: 'Product Title *')),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(child: TextField(controller: colCtrl, decoration: const InputDecoration(labelText: 'Collection'))),
-                      const SizedBox(width: 10),
-                      Expanded(child: TextField(controller: catCtrl, decoration: const InputDecoration(labelText: 'Category'))),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(child: TextField(controller: sizeCtrl, decoration: const InputDecoration(labelText: 'Size'))),
-                      const SizedBox(width: 10),
-                      Expanded(child: TextField(controller: skuCtrl, decoration: const InputDecoration(labelText: 'SKU'))),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(child: TextField(controller: priceCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Price (INR) *'))),
-                      const SizedBox(width: 10),
-                      Expanded(child: TextField(controller: stockCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Stock Qty'))),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(controller: medCtrl, decoration: const InputDecoration(labelText: 'Medium')),
-                  const SizedBox(height: 10),
-                  TextField(controller: descCtrl, maxLines: 3, decoration: const InputDecoration(labelText: 'Description')),
-                  const SizedBox(height: 10),
-                  TextField(controller: seoTitleCtrl, decoration: const InputDecoration(labelText: 'SEO Title (optional)')),
-                  const SizedBox(height: 10),
-                  TextField(controller: seoDescCtrl, decoration: const InputDecoration(labelText: 'SEO Meta Description (optional)')),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Switch(value: isListed, onChanged: (v) => setLocal(() => isListed = v)),
-                      const Text('Listed on Storefront'),
-                      const SizedBox(width: 20),
-                      Switch(value: featured, onChanged: (v) => setLocal(() => featured = v)),
-                      const Text('Featured'),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
-                      const SizedBox(width: 10),
-                      ElevatedButton(
-                        onPressed: () async {
-                          final payload = {
-                            'title': titleCtrl.text.trim(),
-                            'sku': skuCtrl.text.trim(),
-                            'collection': colCtrl.text.trim(),
-                            'category': catCtrl.text.trim(),
-                            'size': sizeCtrl.text.trim(),
-                            'medium': medCtrl.text.trim(),
-                            'priceInr': double.tryParse(priceCtrl.text.trim()) ?? 990,
-                            'stock': int.tryParse(stockCtrl.text.trim()) ?? 5,
-                            'description': descCtrl.text.trim(),
-                            'imageUrl': imgCtrl.text.trim(),
-                            'galleryUrls': [imgCtrl.text.trim()],
-                            'isListed': isListed,
-                            'featured': featured,
-                            'seoTitle': seoTitleCtrl.text.trim(),
-                            'seoDescription': seoDescCtrl.text.trim(),
-                          };
-                          if (existing == null) {
-                            await widget.state.api.cmsCreateProduct(payload);
-                          } else {
-                            await widget.state.api.cmsUpdateProduct(existing.id, payload);
-                          }
-                          await widget.state.refreshCMSData();
-                          if (ctx.mounted) Navigator.of(ctx).pop();
-                        },
-                        child: Text(existing == null ? 'Create & Save' : 'Save Changes'),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Switch(value: featured, onChanged: (v) => setLocal(() => featured = v)),
+                            const Text('Featured'),
+                          ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
+                        const SizedBox(width: 10),
+                        ElevatedButton(
+                          onPressed: () async {
+                            final payload = {
+                              'title': titleCtrl.text.trim(),
+                              'sku': skuCtrl.text.trim(),
+                              'collection': colCtrl.text.trim(),
+                              'category': catCtrl.text.trim(),
+                              'size': sizeCtrl.text.trim(),
+                              'medium': medCtrl.text.trim(),
+                              'priceInr': double.tryParse(priceCtrl.text.trim()) ?? 990,
+                              'stock': int.tryParse(stockCtrl.text.trim()) ?? 5,
+                              'description': descCtrl.text.trim(),
+                              'imageUrl': imgCtrl.text.trim(),
+                              'galleryUrls': [imgCtrl.text.trim()],
+                              'isListed': isListed,
+                              'featured': featured,
+                              'seoTitle': seoTitleCtrl.text.trim(),
+                              'seoDescription': seoDescCtrl.text.trim(),
+                            };
+                            if (existing == null) {
+                              await widget.state.api.cmsCreateProduct(payload);
+                            } else {
+                              await widget.state.api.cmsUpdateProduct(existing.id, payload);
+                            }
+                            await widget.state.refreshCMSData();
+                            if (ctx.mounted) Navigator.of(ctx).pop();
+                          },
+                          child: Text(existing == null ? 'Create & Save' : 'Save Changes'),
+                        ),
+                      ],
+                    ),
+                  ],
+                );
+              }),
             ),
           ),
         ),
@@ -457,16 +530,16 @@ class _CMSPageState extends State<CMSPage> with SingleTickerProviderStateMixin {
     );
   }
 
-  Widget _buildCustomersSuccessTab() {
+  Widget _buildCustomersSuccessTab(bool isMobile) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(isMobile ? 12 : 20),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1180),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('CUSTOMER MANAGEMENT (CRM)', style: BrandTheme.displaySerif(size: 24)),
+              Text('CUSTOMER MANAGEMENT (CRM)', style: BrandTheme.displaySerif(size: isMobile ? 20 : 24)),
               const SizedBox(height: 10),
               ...widget.state.cmsCustomers.map((c) => Container(
                     margin: const EdgeInsets.only(bottom: 10),
@@ -478,11 +551,14 @@ class _CMSPageState extends State<CMSPage> with SingleTickerProviderStateMixin {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 10,
+                          runSpacing: 6,
                           children: [
                             Text('${c.name}  ·  ${c.email}  ·  ${c.phone}',
-                                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
                             Wrap(
                               spacing: 8,
                               children: [
@@ -500,16 +576,17 @@ class _CMSPageState extends State<CMSPage> with SingleTickerProviderStateMixin {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 6),
                         Text('City: ${c.city}, ${c.state}  |  Orders: ${c.ordersCount}  |  Lifetime Value: ₹${c.lifetimeValueInr.toStringAsFixed(0)}'),
                         if (c.notes.isNotEmpty) Text('Success Notes: ${c.notes}', style: const TextStyle(fontStyle: FontStyle.italic)),
                         const SizedBox(height: 8),
                         Wrap(
                           spacing: 10,
+                          runSpacing: 6,
                           children: [
                             OutlinedButton(
                               onPressed: () => _openCustomerSuccessEditor(c),
-                              child: const Text('Update Health & Success Notes'),
+                              child: const Text('Update Health & Notes'),
                             ),
                             TextButton(
                               onPressed: () async {
@@ -523,10 +600,10 @@ class _CMSPageState extends State<CMSPage> with SingleTickerProviderStateMixin {
                       ],
                     ),
                   )),
-              const SizedBox(height: 26),
-              const DiamondDivider(width: 280),
-              const SizedBox(height: 16),
-              Text('CUSTOMER SUCCESS TICKET INBOX', style: BrandTheme.displaySerif(size: 24)),
+              const SizedBox(height: 22),
+              DiamondDivider(width: isMobile ? 180 : 280),
+              const SizedBox(height: 14),
+              Text('CUSTOMER SUCCESS TICKET INBOX', style: BrandTheme.displaySerif(size: isMobile ? 20 : 24)),
               const SizedBox(height: 10),
               ...widget.state.cmsTickets.map((t) => Container(
                     margin: const EdgeInsets.only(bottom: 12),
@@ -538,13 +615,13 @@ class _CMSPageState extends State<CMSPage> with SingleTickerProviderStateMixin {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          spacing: 8,
+                          runSpacing: 4,
                           children: [
-                            Expanded(
-                              child: Text('${t.ticketNumber} · ${t.subject}',
-                                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                            ),
+                            Text('${t.ticketNumber} · ${t.subject}',
+                                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
                             Text('${t.status.toUpperCase()} (${t.priority})',
                                 style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
                           ],
@@ -586,31 +663,33 @@ class _CMSPageState extends State<CMSPage> with SingleTickerProviderStateMixin {
         builder: (ctx, setLocal) => AlertDialog(
           backgroundColor: BrandColors.ivory,
           title: Text('Customer Success: ${c.name}'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              DropdownButtonFormField<String>(
-                value: segment,
-                decoration: const InputDecoration(labelText: 'Segment'),
-                items: const [
-                  DropdownMenuItem(value: 'vip', child: Text('VIP')),
-                  DropdownMenuItem(value: 'repeat', child: Text('Repeat')),
-                  DropdownMenuItem(value: 'new', child: Text('New')),
-                  DropdownMenuItem(value: 'at_risk', child: Text('At Risk')),
-                ],
-                onChanged: (v) => setLocal(() => segment = v ?? 'new'),
-              ),
-              const SizedBox(height: 12),
-              Text('Health Score: ${health.round()}%'),
-              Slider(
-                value: health,
-                min: 0,
-                max: 100,
-                divisions: 20,
-                onChanged: (v) => setLocal(() => health = v),
-              ),
-              TextField(controller: notesCtrl, maxLines: 3, decoration: const InputDecoration(labelText: 'Success Notes')),
-            ],
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  value: segment,
+                  decoration: const InputDecoration(labelText: 'Segment'),
+                  items: const [
+                    DropdownMenuItem(value: 'vip', child: Text('VIP')),
+                    DropdownMenuItem(value: 'repeat', child: Text('Repeat')),
+                    DropdownMenuItem(value: 'new', child: Text('New')),
+                    DropdownMenuItem(value: 'at_risk', child: Text('At Risk')),
+                  ],
+                  onChanged: (v) => setLocal(() => segment = v ?? 'new'),
+                ),
+                const SizedBox(height: 12),
+                Text('Health Score: ${health.round()}%'),
+                Slider(
+                  value: health,
+                  min: 0,
+                  max: 100,
+                  divisions: 20,
+                  onChanged: (v) => setLocal(() => health = v),
+                ),
+                TextField(controller: notesCtrl, maxLines: 3, decoration: const InputDecoration(labelText: 'Success Notes')),
+              ],
+            ),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
@@ -642,27 +721,29 @@ class _CMSPageState extends State<CMSPage> with SingleTickerProviderStateMixin {
         builder: (ctx, setLocal) => AlertDialog(
           backgroundColor: BrandColors.ivory,
           title: Text('Reply to ${t.ticketNumber}'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              DropdownButtonFormField<String>(
-                value: status,
-                decoration: const InputDecoration(labelText: 'Ticket Status'),
-                items: const [
-                  DropdownMenuItem(value: 'open', child: Text('Open')),
-                  DropdownMenuItem(value: 'in_progress', child: Text('In Progress')),
-                  DropdownMenuItem(value: 'waiting_customer', child: Text('Waiting Customer')),
-                  DropdownMenuItem(value: 'resolved', child: Text('Resolved')),
-                ],
-                onChanged: (v) => setLocal(() => status = v ?? t.status),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: replyCtrl,
-                maxLines: 4,
-                decoration: const InputDecoration(labelText: 'Message from Drashti Studio Concierge'),
-              ),
-            ],
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  value: status,
+                  decoration: const InputDecoration(labelText: 'Ticket Status'),
+                  items: const [
+                    DropdownMenuItem(value: 'open', child: Text('Open')),
+                    DropdownMenuItem(value: 'in_progress', child: Text('In Progress')),
+                    DropdownMenuItem(value: 'waiting_customer', child: Text('Waiting Customer')),
+                    DropdownMenuItem(value: 'resolved', child: Text('Resolved')),
+                  ],
+                  onChanged: (v) => setLocal(() => status = v ?? t.status),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: replyCtrl,
+                  maxLines: 4,
+                  decoration: const InputDecoration(labelText: 'Message from Drashti Studio Concierge'),
+                ),
+              ],
+            ),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
@@ -680,16 +761,16 @@ class _CMSPageState extends State<CMSPage> with SingleTickerProviderStateMixin {
     );
   }
 
-  Widget _buildOrdersTab() {
+  Widget _buildOrdersTab(bool isMobile) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(isMobile ? 12 : 20),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1120),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('ORDERS & PAYMENT GATEWAY LEDGER', style: BrandTheme.displaySerif(size: 24)),
+              Text('ORDERS & PAYMENT LEDGER', style: BrandTheme.displaySerif(size: isMobile ? 20 : 24)),
               const SizedBox(height: 12),
               ...widget.state.cmsOrders.map((o) => Container(
                     margin: const EdgeInsets.only(bottom: 10),
@@ -698,37 +779,41 @@ class _CMSPageState extends State<CMSPage> with SingleTickerProviderStateMixin {
                       color: BrandColors.surface,
                       border: Border.all(color: BrandColors.cobalt),
                     ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('${o.orderNumber} · ${o.customerName} (${o.customerEmail})',
-                                  style: const TextStyle(fontWeight: FontWeight.w700)),
-                              Text('Amount: ₹${o.totalInr.toStringAsFixed(0)} · Items: ${o.itemsCount} · Gateway: ${o.paymentGateway} (${o.paymentStatus})'),
-                              Text('Gateway Ref: ${o.gatewayOrderId} ${o.gatewayPaymentId.isNotEmpty ? "· ${o.gatewayPaymentId}" : ""}',
-                                  style: const TextStyle(fontSize: 12, color: BrandColors.cobaltMuted)),
-                            ],
-                          ),
-                        ),
-                        DropdownButton<String>(
-                          value: o.fulfillmentStatus,
-                          items: const [
-                            DropdownMenuItem(value: 'placed', child: Text('Placed')),
-                            DropdownMenuItem(value: 'crafting', child: Text('Crafting')),
-                            DropdownMenuItem(value: 'shipped', child: Text('Shipped')),
-                            DropdownMenuItem(value: 'delivered', child: Text('Delivered')),
-                            DropdownMenuItem(value: 'cancelled', child: Text('Cancelled')),
-                          ],
-                          onChanged: (val) async {
-                            if (val == null) return;
-                            await widget.state.api.cmsUpdateOrderFulfillment(o.id, val);
-                            await widget.state.refreshCMSData();
-                          },
-                        ),
-                      ],
-                    ),
+                    child: LayoutBuilder(builder: (ctx, box) {
+                      final narrow = box.maxWidth < 560;
+                      final info = Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('${o.orderNumber} · ${o.customerName} (${o.customerEmail})',
+                              style: const TextStyle(fontWeight: FontWeight.w700)),
+                          Text('Amount: ₹${o.totalInr.toStringAsFixed(0)} · Items: ${o.itemsCount} · ${o.paymentGateway} (${o.paymentStatus})'),
+                          Text('Ref: ${o.gatewayOrderId} ${o.gatewayPaymentId.isNotEmpty ? "· ${o.gatewayPaymentId}" : ""}',
+                              style: const TextStyle(fontSize: 12, color: BrandColors.cobaltMuted)),
+                        ],
+                      );
+                      final dd = DropdownButton<String>(
+                        value: o.fulfillmentStatus,
+                        items: const [
+                          DropdownMenuItem(value: 'placed', child: Text('Placed')),
+                          DropdownMenuItem(value: 'crafting', child: Text('Crafting')),
+                          DropdownMenuItem(value: 'shipped', child: Text('Shipped')),
+                          DropdownMenuItem(value: 'delivered', child: Text('Delivered')),
+                          DropdownMenuItem(value: 'cancelled', child: Text('Cancelled')),
+                        ],
+                        onChanged: (val) async {
+                          if (val == null) return;
+                          await widget.state.api.cmsUpdateOrderFulfillment(o.id, val);
+                          await widget.state.refreshCMSData();
+                        },
+                      );
+                      if (narrow) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [info, const SizedBox(height: 8), Align(alignment: Alignment.centerRight, child: dd)],
+                        );
+                      }
+                      return Row(children: [Expanded(child: info), const SizedBox(width: 12), dd]);
+                    }),
                   )),
             ],
           ),
@@ -737,19 +822,22 @@ class _CMSPageState extends State<CMSPage> with SingleTickerProviderStateMixin {
     );
   }
 
-  Widget _buildBlogsTab() {
+  Widget _buildBlogsTab(bool isMobile) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(isMobile ? 12 : 20),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1120),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 10,
+                runSpacing: 8,
                 children: [
-                  Text('SEO & AEO BLOG MANAGER', style: BrandTheme.displaySerif(size: 24)),
+                  Text('SEO & AEO BLOG MANAGER', style: BrandTheme.displaySerif(size: isMobile ? 20 : 24)),
                   ElevatedButton.icon(
                     onPressed: _openBlogCreator,
                     icon: const Icon(Icons.post_add),
@@ -771,9 +859,11 @@ class _CMSPageState extends State<CMSPage> with SingleTickerProviderStateMixin {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(b.title, style: BrandTheme.displaySerif(size: 19)),
-                              Text('${b.category} · /blog/${b.slug} · ${b.faqItems.length} FAQs · ${b.keyTakeaways.length} AI Takeaways'),
+                              Text(b.title, style: BrandTheme.displaySerif(size: isMobile ? 17 : 19)),
+                              Text('${b.category} · /blog/${b.slug} · ${b.faqItems.length} FAQs'),
                               Text('Keywords: ${b.targetKeywords.join(", ")}',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(fontSize: 12, color: BrandColors.cobaltMuted)),
                             ],
                           ),
@@ -805,18 +895,20 @@ class _CMSPageState extends State<CMSPage> with SingleTickerProviderStateMixin {
     final faqQCtrl = TextEditingController();
     final faqACtrl = TextEditingController();
 
+    final isMobile = MediaQuery.of(context).size.width < 600;
     await showDialog(
       context: context,
       builder: (ctx) => Dialog(
         backgroundColor: BrandColors.ivory,
+        insetPadding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 40, vertical: 20),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 640),
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: EdgeInsets.all(isMobile ? 16 : 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('NEW SEO & AEO BLOG ARTICLE', style: BrandTheme.displaySerif(size: 24)),
+                Text('NEW SEO & AEO BLOG ARTICLE', style: BrandTheme.displaySerif(size: isMobile ? 20 : 24)),
                 const SizedBox(height: 12),
                 TextField(controller: titleCtrl, decoration: const InputDecoration(labelText: 'Title *')),
                 const SizedBox(height: 10),

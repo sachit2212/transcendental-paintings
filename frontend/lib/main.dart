@@ -45,10 +45,13 @@ class _TranscendentalPaintingsAppState extends State<TranscendentalPaintingsApp>
       home: AnimatedBuilder(
         animation: _state,
         builder: (context, _) {
-          final isWide = MediaQuery.of(context).size.width > 820;
+          final width = MediaQuery.of(context).size.width;
+          final isWide = width > 860;
+          final isCompact = width < 480;
           return Scaffold(
             appBar: AppBar(
-              toolbarHeight: 74,
+              toolbarHeight: isCompact ? 64 : 74,
+              titleSpacing: isCompact ? 10 : 16,
               bottom: PreferredSize(
                 preferredSize: const Size.fromHeight(2),
                 child: Container(height: 1.5, color: BrandColors.cobalt),
@@ -56,28 +59,38 @@ class _TranscendentalPaintingsAppState extends State<TranscendentalPaintingsApp>
               title: InkWell(
                 onTap: () => _navigate(0),
                 child: Row(
-                  mainAxisSize: MainAxisSize.min,
                   children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(24),
                       child: Image.network(
                         '/assets/catalog/brand-mandala-logo.jpg',
-                        width: 44,
-                        height: 44,
+                        width: isCompact ? 34 : 44,
+                        height: isCompact ? 34 : 44,
                         fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) => const Icon(Icons.spa_outlined, color: BrandColors.cobalt),
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('TRANSCENDENTAL PAINTINGS', style: BrandTheme.displaySerif(size: isWide ? 22 : 16)),
-                        const Text(
-                          'LIPPAN ART · MIRROR MOSAIC · DOT ART',
-                          style: TextStyle(fontSize: 10, letterSpacing: 1.8, color: BrandColors.cobaltMuted),
-                        ),
-                      ],
+                    SizedBox(width: isCompact ? 8 : 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'TRANSCENDENTAL PAINTINGS',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: BrandTheme.displaySerif(size: isWide ? 22 : (isCompact ? 13.5 : 16)),
+                          ),
+                          if (!isCompact)
+                            const Text(
+                              'LIPPAN ART · MIRROR MOSAIC · DOT ART',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 10, letterSpacing: 1.6, color: BrandColors.cobaltMuted),
+                            ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -92,11 +105,17 @@ class _TranscendentalPaintingsAppState extends State<TranscendentalPaintingsApp>
                   const SizedBox(width: 8),
                 ],
                 Padding(
-                  padding: const EdgeInsets.only(right: 14),
+                  padding: EdgeInsets.only(right: isCompact ? 8 : 14),
                   child: ElevatedButton.icon(
                     onPressed: () => openCartCheckoutModal(context, _state),
-                    icon: const Icon(Icons.shopping_bag_outlined, size: 18),
-                    label: Text('Bag (${_state.cartCount})'),
+                    style: ElevatedButton.styleFrom(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isCompact ? 10 : 16,
+                        vertical: isCompact ? 8 : 12,
+                      ),
+                    ),
+                    icon: const Icon(Icons.shopping_bag_outlined, size: 17),
+                    label: Text(isCompact ? '(${_state.cartCount})' : 'Bag (${_state.cartCount})'),
                   ),
                 ),
               ],
@@ -132,10 +151,16 @@ class _TranscendentalPaintingsAppState extends State<TranscendentalPaintingsApp>
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text('TRANSCENDENTAL PAINTINGS · Made by Drashti · +91 9930643066 · @transcendental_paintings',
-                            style: TextStyle(fontSize: 12)),
+                        const Flexible(
+                          child: Text(
+                            'TRANSCENDENTAL PAINTINGS · Made by Drashti · +91 9930643066 · @transcendental_paintings',
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 12),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
                         Text(
-                          'Staging (${_state.health['storeMode'] ?? 'init'} · ${_state.health['paymentMode'] ?? 'sandbox'})',
+                          'Staging (${_state.health['storeMode'] ?? 'init'} · ${_state.health['paymentMode'] ?? 'emulated'})',
                           style: const TextStyle(fontSize: 11, color: BrandColors.cobaltMuted),
                         ),
                       ],
@@ -145,6 +170,7 @@ class _TranscendentalPaintingsAppState extends State<TranscendentalPaintingsApp>
                     selectedIndex: _tab,
                     onDestinationSelected: (i) => _navigate(i),
                     backgroundColor: BrandColors.parchmentBox,
+                    labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
                     destinations: const [
                       NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
                       NavigationDestination(icon: Icon(Icons.storefront_outlined), label: 'Shop'),
