@@ -1,0 +1,6 @@
+convex/node_modules
+backend/data
+backend/uploads
+frontend/.dart_tool
+frontend/build
+.git

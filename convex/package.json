@@ -1,0 +1,17 @@
+{
+  "name": "transcendental-paintings-convex",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Convex real-time database and serverless functions for Transcendental Paintings",
+  "scripts": {
+    "dev": "convex dev",
+    "deploy:staging": "convex deploy",
+    "seed": "convex run seed:seedAll"
+  },
+  "dependencies": {
+    "convex": "^1.17.4"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0"
+  }
+}
