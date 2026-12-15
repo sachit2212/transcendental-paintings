@@ -1,0 +1,8 @@
+backend/tp-server
+backend/web_build/
+backend/data/
+backend/uploads/
+convex/node_modules/
+frontend/.dart_tool/
+frontend/build/
+.env
