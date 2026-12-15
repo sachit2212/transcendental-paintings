@@ -24,6 +24,7 @@ class AppState extends ChangeNotifier {
   List<Customer> cmsCustomers = [];
   List<SupportTicket> cmsTickets = [];
   List<OrderRecord> cmsOrders = [];
+  List<SpecialOrder> cmsSpecialOrders = [];
   List<BlogPost> cmsBlogs = [];
 
   Future<void> bootstrap() async {
@@ -123,6 +124,7 @@ class AppState extends ChangeNotifier {
     cmsCustomers = [];
     cmsTickets = [];
     cmsOrders = [];
+    cmsSpecialOrders = [];
     cmsBlogs = [];
     notifyListeners();
   }
@@ -134,13 +136,15 @@ class AppState extends ChangeNotifier {
       api.cmsListCustomers(),
       api.cmsListTickets(),
       api.cmsListOrders(),
+      api.cmsListSpecialOrders(),
       api.cmsListBlogs(),
     ]);
     cmsProducts = res[0] as List<Product>;
     cmsCustomers = res[1] as List<Customer>;
     cmsTickets = res[2] as List<SupportTicket>;
     cmsOrders = res[3] as List<OrderRecord>;
-    cmsBlogs = res[4] as List<BlogPost>;
+    cmsSpecialOrders = res[4] as List<SpecialOrder>;
+    cmsBlogs = res[5] as List<BlogPost>;
     await refreshPublicCatalog();
     publishedBlogs = await api.listPublishedBlogs();
     notifyListeners();

@@ -58,11 +58,37 @@ export const createOrder = mutation({
         healthScore: 90,
         successOwner: "Drashti Studio Concierge",
         notes: "Created during checkout",
+        journeyStage: "cart_active",
+        acquisitionChannel: "Storefront",
+        journeyEvents: [
+          {
+            stage: "cart_active",
+            eventType: "checkout_started",
+            title: `Checkout Initiated (${args.orderNumber})`,
+            details: `${args.items.length} item(s) · ₹${args.totalInr}`,
+            timestamp: now,
+          },
+        ],
         lastContactedAt: now,
         createdAt: now,
         updatedAt: now,
       });
       customer = await ctx.db.get(custId);
+    } else {
+      await ctx.db.patch(customer._id, {
+        journeyStage: "cart_active",
+        journeyEvents: [
+          ...(customer.journeyEvents ?? []),
+          {
+            stage: "cart_active",
+            eventType: "checkout_started",
+            title: `Checkout Initiated (${args.orderNumber})`,
+            details: `${args.items.length} item(s) · ₹${args.totalInr}`,
+            timestamp: now,
+          },
+        ],
+        updatedAt: now,
+      });
     }
 
     const id = await ctx.db.insert("orders", {
@@ -71,6 +97,12 @@ export const createOrder = mutation({
       customerEmail: email,
       paymentStatus: "pending",
       fulfillmentStatus: "placed",
+      dispatchStatus: "pending_dispatch",
+      courierProvider: "Unassigned",
+      trackingNumber: "",
+      trackingUrl: "",
+      estimatedDelivery: "",
+      dispatchNotes: "",
       createdAt: now,
       updatedAt: now,
     });
@@ -97,6 +129,7 @@ export const markPaid = mutation({
       paymentStatus: "paid",
       gatewayPaymentId: args.gatewayPaymentId,
       fulfillmentStatus: "crafting",
+      dispatchStatus: "pending_dispatch",
       updatedAt: now,
     });
 
@@ -106,10 +139,22 @@ export const markPaid = mutation({
         const nextOrders = cust.ordersCount + 1;
         const nextLtv = cust.lifetimeValueInr + order.totalInr;
         const nextSegment = nextLtv >= 5000 ? "vip" : nextOrders >= 2 ? "repeat" : "new";
+        const nextStage = nextOrders >= 2 ? "repeat_collector" : "purchased";
         await ctx.db.patch(cust._id, {
           ordersCount: nextOrders,
           lifetimeValueInr: nextLtv,
           segment: nextSegment,
+          journeyStage: nextStage,
+          journeyEvents: [
+            ...(cust.journeyEvents ?? []),
+            {
+              stage: nextStage,
+              eventType: "order_paid",
+              title: `Payment Verified (${order.orderNumber})`,
+              details: `Paid ₹${order.totalInr} via ${order.paymentGateway}`,
+              timestamp: now,
+            },
+          ],
           healthScore: Math.min(100, cust.healthScore + 5),
           updatedAt: now,
         });
@@ -132,6 +177,64 @@ export const updateFulfillment = mutation({
       fulfillmentStatus: args.fulfillmentStatus,
       updatedAt: Date.now(),
     });
+    return await ctx.db.get(args.id);
+  },
+});
+
+export const updateDispatch = mutation({
+  args: {
+    id: v.id("orders"),
+    fulfillmentStatus: v.optional(v.string()),
+    dispatchStatus: v.optional(v.string()),
+    courierProvider: v.optional(v.string()),
+    trackingNumber: v.optional(v.string()),
+    trackingUrl: v.optional(v.string()),
+    estimatedDelivery: v.optional(v.string()),
+    dispatchNotes: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const now = Date.now();
+    const existing = await ctx.db.get(args.id);
+    if (!existing) throw new Error("Order not found");
+
+    const nextDispatch = args.dispatchStatus ?? existing.dispatchStatus ?? "pending_dispatch";
+    const nextCourier = args.courierProvider ?? existing.courierProvider ?? "Unassigned";
+    const nextTracking = args.trackingNumber ?? existing.trackingNumber ?? "";
+
+    await ctx.db.patch(args.id, {
+      fulfillmentStatus: args.fulfillmentStatus ?? existing.fulfillmentStatus,
+      dispatchStatus: nextDispatch,
+      courierProvider: nextCourier,
+      trackingNumber: nextTracking,
+      trackingUrl: args.trackingUrl ?? existing.trackingUrl ?? "",
+      estimatedDelivery: args.estimatedDelivery ?? existing.estimatedDelivery ?? "",
+      dispatchNotes: args.dispatchNotes ?? existing.dispatchNotes ?? "",
+      dispatchedAt:
+        nextDispatch === "in_transit" || nextDispatch === "handed_over"
+          ? existing.dispatchedAt ?? now
+          : existing.dispatchedAt,
+      updatedAt: now,
+    });
+
+    if (existing.customerId) {
+      const cust = await ctx.db.get(existing.customerId);
+      if (cust) {
+        await ctx.db.patch(cust._id, {
+          journeyEvents: [
+            ...(cust.journeyEvents ?? []),
+            {
+              stage: cust.journeyStage ?? "purchased",
+              eventType: "dispatch_update",
+              title: `Consignment ${nextDispatch.replaceAll("_", " ")} (${existing.orderNumber})`,
+              details: `Courier: ${nextCourier}${nextTracking ? ` · Tracking: ${nextTracking}` : ""}`,
+              timestamp: now,
+            },
+          ],
+          updatedAt: now,
+        });
+      }
+    }
+
     return await ctx.db.get(args.id);
   },
 });

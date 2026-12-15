@@ -210,6 +210,15 @@ class ApiClient {
     return Customer.fromJson(_decode(r));
   }
 
+  Future<Customer> cmsAddJourneyEvent(String id, Map<String, dynamic> ev) async {
+    final r = await http.post(
+      _uri('/api/cms/customers/$id/journey'),
+      headers: _headers(auth: true),
+      body: jsonEncode(ev),
+    );
+    return Customer.fromJson(_decode(r));
+  }
+
   Future<List<SupportTicket>> cmsListTickets() async {
     final r = await http.get(_uri('/api/cms/tickets'), headers: _headers(auth: true));
     final data = _decode(r);
@@ -243,6 +252,40 @@ class ApiClient {
       body: jsonEncode({'fulfillmentStatus': status}),
     );
     return OrderRecord.fromJson(_decode(r));
+  }
+
+  Future<OrderRecord> cmsUpdateOrderDispatch(String id, Map<String, dynamic> patch) async {
+    final r = await http.patch(
+      _uri('/api/cms/orders/$id/dispatch'),
+      headers: _headers(auth: true),
+      body: jsonEncode(patch),
+    );
+    return OrderRecord.fromJson(_decode(r));
+  }
+
+  Future<List<SpecialOrder>> cmsListSpecialOrders({String type = ''}) async {
+    final q = type.isNotEmpty && type != 'all' ? {'type': type} : null;
+    final r = await http.get(_uri('/api/cms/special-orders', q), headers: _headers(auth: true));
+    final data = _decode(r);
+    return ((data['specialOrders'] ?? []) as List).map((e) => SpecialOrder.fromJson(e)).toList();
+  }
+
+  Future<SpecialOrder> cmsCreateSpecialOrder(Map<String, dynamic> payload) async {
+    final r = await http.post(
+      _uri('/api/cms/special-orders'),
+      headers: _headers(auth: true),
+      body: jsonEncode(payload),
+    );
+    return SpecialOrder.fromJson(_decode(r));
+  }
+
+  Future<SpecialOrder> cmsUpdateSpecialOrder(String id, Map<String, dynamic> patch) async {
+    final r = await http.patch(
+      _uri('/api/cms/special-orders/$id'),
+      headers: _headers(auth: true),
+      body: jsonEncode(patch),
+    );
+    return SpecialOrder.fromJson(_decode(r));
   }
 
   Future<List<BlogPost>> cmsListBlogs() async {

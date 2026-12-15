@@ -41,6 +41,19 @@ export default defineSchema({
     healthScore: v.number(), // 0-100 customer success health metric
     successOwner: v.string(),
     notes: v.string(),
+    journeyStage: v.optional(v.string()), // "discovered" | "browsing" | "cart_active" | "purchased" | "repeat_collector" | "advocate"
+    acquisitionChannel: v.optional(v.string()),
+    journeyEvents: v.optional(
+      v.array(
+        v.object({
+          stage: v.string(),
+          eventType: v.string(),
+          title: v.string(),
+          details: v.string(),
+          timestamp: v.number(),
+        })
+      )
+    ),
     lastContactedAt: v.number(),
     createdAt: v.number(),
     updatedAt: v.number(),
@@ -72,17 +85,52 @@ export default defineSchema({
     shippingInr: v.number(),
     totalInr: v.number(),
     currency: v.string(),
-    paymentGateway: v.string(), // "razorpay" | "sandbox"
+    paymentGateway: v.string(), // "emulated" | "razorpay" | "sandbox"
     paymentStatus: v.string(), // "pending" | "paid" | "failed" | "refunded"
     gatewayOrderId: v.string(),
     gatewayPaymentId: v.optional(v.string()),
     fulfillmentStatus: v.string(), // "placed" | "crafting" | "shipped" | "delivered" | "cancelled"
+    dispatchStatus: v.optional(v.string()), // "pending_dispatch" | "packed" | "handed_over" | "in_transit" | "out_for_delivery" | "delivered" | "rto_exception"
+    courierProvider: v.optional(v.string()), // "Delhivery" | "BlueDart" | "DTDC" | "India Post" | "Porter" | "Self Delivery"
+    trackingNumber: v.optional(v.string()),
+    trackingUrl: v.optional(v.string()),
+    estimatedDelivery: v.optional(v.string()),
+    dispatchNotes: v.optional(v.string()),
+    dispatchedAt: v.optional(v.number()),
     createdAt: v.number(),
     updatedAt: v.number(),
   })
     .index("by_order_number", ["orderNumber"])
     .index("by_customer_email", ["customerEmail"])
     .index("by_gateway_order", ["gatewayOrderId"]),
+
+  specialOrders: defineTable({
+    referenceNumber: v.string(),
+    orderType: v.string(), // "special_commission" | "bulk_order"
+    customerId: v.optional(v.id("customers")),
+    customerName: v.string(),
+    customerEmail: v.string(),
+    customerPhone: v.string(),
+    title: v.string(),
+    quantity: v.number(),
+    customSpecs: v.string(),
+    quotedAmountInr: v.number(),
+    advancePaidInr: v.number(),
+    targetDate: v.string(),
+    stage: v.string(), // "inquiry" | "quoted" | "approved_deposit" | "crafting" | "quality_check" | "ready_to_ship" | "dispatched" | "delivered"
+    fulfillmentStatus: v.string(), // "pending" | "in_production" | "packed" | "dispatched" | "delivered"
+    dispatchStatus: v.string(), // "pending_dispatch" | "packed" | "in_transit" | "delivered"
+    courierProvider: v.string(),
+    trackingNumber: v.string(),
+    trackingUrl: v.string(),
+    estimatedDelivery: v.string(),
+    notes: v.string(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_reference", ["referenceNumber"])
+    .index("by_type", ["orderType"])
+    .index("by_stage", ["stage"]),
 
   supportTickets: defineTable({
     ticketNumber: v.string(),
@@ -92,15 +140,15 @@ export default defineSchema({
     customerPhone: v.optional(v.string()),
     orderNumber: v.optional(v.string()),
     subject: v.string(),
-    category: v.string(), // "custom_commission" | "order_tracking" | "care_guide" | "damage_replacement" | "bulk_gifting"
-    priority: v.string(), // "low" | "medium" | "high" | "urgent"
-    status: v.string(), // "open" | "in_progress" | "waiting_customer" | "resolved"
+    category: v.string(),
+    priority: v.string(),
+    status: v.string(),
     assignedTo: v.string(),
     satisfactionRating: v.optional(v.number()),
     messages: v.array(
       v.object({
         sender: v.string(),
-        role: v.string(), // "customer" | "success_team"
+        role: v.string(),
         body: v.string(),
         timestamp: v.number(),
       })

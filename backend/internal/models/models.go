@@ -24,23 +24,34 @@ type Product struct {
 	UpdatedAt      int64    `json:"updatedAt"`
 }
 
+type JourneyEvent struct {
+	Stage     string `json:"stage"`
+	EventType string `json:"eventType"`
+	Title     string `json:"title"`
+	Details   string `json:"details"`
+	Timestamp int64  `json:"timestamp"`
+}
+
 type Customer struct {
-	ID               string `json:"id"`
-	Name             string `json:"name"`
-	Email            string `json:"email"`
-	Phone            string `json:"phone"`
-	City             string `json:"city"`
-	State            string `json:"state"`
-	Address          string `json:"address"`
-	Segment          string `json:"segment"` // vip | repeat | new | at_risk
-	LifetimeValueINR float64 `json:"lifetimeValueInr"`
-	OrdersCount      int     `json:"ordersCount"`
-	HealthScore      int     `json:"healthScore"`
-	SuccessOwner     string  `json:"successOwner"`
-	Notes            string  `json:"notes"`
-	LastContactedAt  int64   `json:"lastContactedAt"`
-	CreatedAt        int64   `json:"createdAt"`
-	UpdatedAt        int64   `json:"updatedAt"`
+	ID                 string         `json:"id"`
+	Name               string         `json:"name"`
+	Email              string         `json:"email"`
+	Phone              string         `json:"phone"`
+	City               string         `json:"city"`
+	State              string         `json:"state"`
+	Address            string         `json:"address"`
+	Segment            string         `json:"segment"` // vip | repeat | new | at_risk
+	LifetimeValueINR   float64        `json:"lifetimeValueInr"`
+	OrdersCount        int            `json:"ordersCount"`
+	HealthScore        int            `json:"healthScore"`
+	SuccessOwner       string         `json:"successOwner"`
+	Notes              string         `json:"notes"`
+	JourneyStage       string         `json:"journeyStage"`       // discovered | browsing | engaged | cart_active | purchased | repeat_collector | advocate
+	AcquisitionChannel string         `json:"acquisitionChannel"` // Instagram | Google Search | AI Search | WhatsApp | Direct
+	JourneyEvents      []JourneyEvent `json:"journeyEvents"`
+	LastContactedAt    int64          `json:"lastContactedAt"`
+	CreatedAt          int64          `json:"createdAt"`
+	UpdatedAt          int64          `json:"updatedAt"`
 }
 
 type OrderItem struct {
@@ -68,18 +79,51 @@ type Order struct {
 	ShippingINR       float64     `json:"shippingInr"`
 	TotalINR          float64     `json:"totalInr"`
 	Currency          string      `json:"currency"`
-	PaymentGateway    string      `json:"paymentGateway"`    // razorpay | sandbox
-	PaymentStatus     string      `json:"paymentStatus"`     // pending | paid | failed | refunded
+	PaymentGateway    string      `json:"paymentGateway"`
+	PaymentStatus     string      `json:"paymentStatus"`
 	GatewayOrderID    string      `json:"gatewayOrderId"`
 	GatewayPaymentID  string      `json:"gatewayPaymentId,omitempty"`
-	FulfillmentStatus string      `json:"fulfillmentStatus"` // placed | crafting | shipped | delivered | cancelled
+	FulfillmentStatus string      `json:"fulfillmentStatus"`
+	DispatchStatus    string      `json:"dispatchStatus"`    // pending_dispatch | packed | handed_over | in_transit | out_for_delivery | delivered | rto_exception
+	CourierProvider   string      `json:"courierProvider"`   // Delhivery | BlueDart | DTDC | India Post | Shiprocket | Porter | Self Delivery
+	TrackingNumber    string      `json:"trackingNumber"`
+	TrackingURL       string      `json:"trackingUrl"`
+	EstimatedDelivery string      `json:"estimatedDelivery"`
+	DispatchNotes     string      `json:"dispatchNotes"`
+	DispatchedAt      int64       `json:"dispatchedAt,omitempty"`
 	CreatedAt         int64       `json:"createdAt"`
 	UpdatedAt         int64       `json:"updatedAt"`
 }
 
+type SpecialOrder struct {
+	ID                string  `json:"id"`
+	ReferenceNumber   string  `json:"referenceNumber"`
+	OrderType         string  `json:"orderType"` // special_commission | bulk_order
+	CustomerID        string  `json:"customerId,omitempty"`
+	CustomerName      string  `json:"customerName"`
+	CustomerEmail     string  `json:"customerEmail"`
+	CustomerPhone     string  `json:"customerPhone"`
+	Title             string  `json:"title"`
+	Quantity          int     `json:"quantity"`
+	CustomSpecs       string  `json:"customSpecs"`
+	QuotedAmountINR   float64 `json:"quotedAmountInr"`
+	AdvancePaidINR    float64 `json:"advancePaidInr"`
+	TargetDate        string  `json:"targetDate"`
+	Stage             string  `json:"stage"`             // inquiry | quoted | approved_deposit | crafting | quality_check | ready_to_ship | dispatched | delivered
+	FulfillmentStatus string  `json:"fulfillmentStatus"` // pending | in_production | packed | dispatched | delivered
+	DispatchStatus    string  `json:"dispatchStatus"`    // pending_dispatch | packed | in_transit | delivered
+	CourierProvider   string  `json:"courierProvider"`
+	TrackingNumber    string  `json:"trackingNumber"`
+	TrackingURL       string  `json:"trackingUrl"`
+	EstimatedDelivery string  `json:"estimatedDelivery"`
+	Notes             string  `json:"notes"`
+	CreatedAt         int64   `json:"createdAt"`
+	UpdatedAt         int64   `json:"updatedAt"`
+}
+
 type TicketMessage struct {
 	Sender    string `json:"sender"`
-	Role      string `json:"role"` // customer | success_team
+	Role      string `json:"role"`
 	Body      string `json:"body"`
 	Timestamp int64  `json:"timestamp"`
 }
@@ -95,7 +139,7 @@ type SupportTicket struct {
 	Subject            string          `json:"subject"`
 	Category           string          `json:"category"`
 	Priority           string          `json:"priority"`
-	Status             string          `json:"status"` // open | in_progress | waiting_customer | resolved
+	Status             string          `json:"status"`
 	AssignedTo         string          `json:"assignedTo"`
 	SatisfactionRating int             `json:"satisfactionRating,omitempty"`
 	Messages           []TicketMessage `json:"messages"`
@@ -145,4 +189,14 @@ type CheckoutVerifyRequest struct {
 	GatewayOrderID   string `json:"gatewayOrderId"`
 	GatewayPaymentID string `json:"gatewayPaymentId"`
 	Signature        string `json:"signature"`
+}
+
+type DispatchUpdateRequest struct {
+	FulfillmentStatus string `json:"fulfillmentStatus"`
+	DispatchStatus    string `json:"dispatchStatus"`
+	CourierProvider   string `json:"courierProvider"`
+	TrackingNumber    string `json:"trackingNumber"`
+	TrackingURL       string `json:"trackingUrl"`
+	EstimatedDelivery string `json:"estimatedDelivery"`
+	DispatchNotes     string `json:"dispatchNotes"`
 }

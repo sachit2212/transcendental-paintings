@@ -171,6 +171,76 @@ func TestCheckoutSandboxAndCustomerSuccess(t *testing.T) {
 	}
 }
 
+func TestCRMJourneysDispatchAndSpecialOrders(t *testing.T) {
+	srv := newTestServer(t)
+	h := srv.Router()
+
+	// 1. Update consignment dispatch + courier + AWB tracking on seeded order
+	disp := doReq(t, h, http.MethodPatch, "/api/cms/orders/ord_2001/dispatch", map[string]any{
+		"fulfillmentStatus": "shipped",
+		"dispatchStatus":    "in_transit",
+		"courierProvider":   "Delhivery",
+		"trackingNumber":    "DLV99112233IN",
+		"estimatedDelivery": "2026-12-21",
+		"dispatchNotes":     "Bubble wrapped + corner guards",
+	}, "test-cms-pass")
+	if disp.Code != http.StatusOK {
+		t.Fatalf("expected 200 dispatch update, got %d: %s", disp.Code, disp.Body.String())
+	}
+	var updatedOrd models.Order
+	_ = json.Unmarshal(disp.Body.Bytes(), &updatedOrd)
+	if updatedOrd.CourierProvider != "Delhivery" || !strings.Contains(updatedOrd.TrackingURL, "DLV99112233IN") {
+		t.Fatalf("expected Delhivery tracking url, got %+v", updatedOrd)
+	}
+
+	// 2. Public consignment tracking endpoint
+	trk := doReq(t, h, http.MethodGet, "/api/track/DLV99112233IN", nil, "")
+	if trk.Code != http.StatusOK || !strings.Contains(trk.Body.String(), "Delhivery") {
+		t.Fatalf("expected public track lookup 200, got %d: %s", trk.Code, trk.Body.String())
+	}
+
+	// 3. Log custom journey event on CRM customer
+	jResp := doReq(t, h, http.MethodPost, "/api/cms/customers/cust_1001/journey", map[string]any{
+		"stage":     "advocate",
+		"eventType": "whatsapp_care",
+		"title":     "Shared unboxing video on Instagram",
+		"details":   "Tagged @transcendental_paintings",
+	}, "test-cms-pass")
+	if jResp.Code != http.StatusOK || !strings.Contains(jResp.Body.String(), "Shared unboxing video") {
+		t.Fatalf("expected journey event saved, got %d: %s", jResp.Code, jResp.Body.String())
+	}
+
+	// 4. Create and fulfill a Special Commission / Bulk Order
+	splCreate := doReq(t, h, http.MethodPost, "/api/cms/special-orders", map[string]any{
+		"orderType":       "bulk_order",
+		"customerName":    "Neha Kulkarni",
+		"customerEmail":   "neha.k@example.com",
+		"customerPhone":   "9820778899",
+		"title":           "40 Diwali Corporate T-Light Holders",
+		"quantity":        40,
+		"customSpecs":     "Midnight navy & gold dot art with custom gift tags",
+		"quotedAmountInr": 10400,
+		"advancePaidInr":  5000,
+		"targetDate":      "2026-12-30",
+	}, "test-cms-pass")
+	if splCreate.Code != http.StatusCreated {
+		t.Fatalf("expected 201 special order, got %d: %s", splCreate.Code, splCreate.Body.String())
+	}
+	var createdSpl models.SpecialOrder
+	_ = json.Unmarshal(splCreate.Body.Bytes(), &createdSpl)
+
+	splPatch := doReq(t, h, http.MethodPatch, "/api/cms/special-orders/"+createdSpl.ID, map[string]any{
+		"stage":             "dispatched",
+		"fulfillmentStatus": "dispatched",
+		"dispatchStatus":    "in_transit",
+		"courierProvider":   "BlueDart",
+		"trackingNumber":    "BD44556677IN",
+	}, "test-cms-pass")
+	if splPatch.Code != http.StatusOK || !strings.Contains(splPatch.Body.String(), "BD44556677IN") {
+		t.Fatalf("expected updated special order dispatch, got %d: %s", splPatch.Code, splPatch.Body.String())
+	}
+}
+
 func TestSEOAndAEOEndpoints(t *testing.T) {
 	srv := newTestServer(t)
 	h := srv.Router()

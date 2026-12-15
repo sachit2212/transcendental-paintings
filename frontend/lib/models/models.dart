@@ -73,6 +73,30 @@ class CartItem {
   double get lineTotal => product.priceInr * quantity;
 }
 
+class JourneyEvent {
+  final String stage;
+  final String eventType;
+  final String title;
+  final String details;
+  final int timestamp;
+
+  JourneyEvent({
+    required this.stage,
+    required this.eventType,
+    required this.title,
+    required this.details,
+    required this.timestamp,
+  });
+
+  factory JourneyEvent.fromJson(Map<String, dynamic> j) => JourneyEvent(
+        stage: (j['stage'] ?? '').toString(),
+        eventType: (j['eventType'] ?? '').toString(),
+        title: (j['title'] ?? '').toString(),
+        details: (j['details'] ?? '').toString(),
+        timestamp: (j['timestamp'] ?? 0).toInt(),
+      );
+}
+
 class Customer {
   final String id;
   final String name;
@@ -87,6 +111,9 @@ class Customer {
   final int healthScore;
   final String successOwner;
   final String notes;
+  final String journeyStage;
+  final String acquisitionChannel;
+  final List<JourneyEvent> journeyEvents;
   final int lastContactedAt;
 
   Customer({
@@ -103,6 +130,9 @@ class Customer {
     required this.healthScore,
     required this.successOwner,
     required this.notes,
+    required this.journeyStage,
+    required this.acquisitionChannel,
+    required this.journeyEvents,
     required this.lastContactedAt,
   });
 
@@ -120,6 +150,9 @@ class Customer {
         healthScore: (j['healthScore'] ?? 80).toInt(),
         successOwner: (j['successOwner'] ?? '').toString(),
         notes: (j['notes'] ?? '').toString(),
+        journeyStage: (j['journeyStage'] ?? 'discovered').toString(),
+        acquisitionChannel: (j['acquisitionChannel'] ?? 'Direct').toString(),
+        journeyEvents: ((j['journeyEvents'] ?? []) as List).map((e) => JourneyEvent.fromJson(e)).toList(),
         lastContactedAt: (j['lastContactedAt'] ?? 0).toInt(),
       );
 }
@@ -201,6 +234,12 @@ class OrderRecord {
   final String gatewayOrderId;
   final String gatewayPaymentId;
   final String fulfillmentStatus;
+  final String dispatchStatus;
+  final String courierProvider;
+  final String trackingNumber;
+  final String trackingUrl;
+  final String estimatedDelivery;
+  final String dispatchNotes;
   final int itemsCount;
 
   OrderRecord({
@@ -214,6 +253,12 @@ class OrderRecord {
     required this.gatewayOrderId,
     required this.gatewayPaymentId,
     required this.fulfillmentStatus,
+    required this.dispatchStatus,
+    required this.courierProvider,
+    required this.trackingNumber,
+    required this.trackingUrl,
+    required this.estimatedDelivery,
+    required this.dispatchNotes,
     required this.itemsCount,
   });
 
@@ -223,12 +268,87 @@ class OrderRecord {
         customerName: (j['customerName'] ?? '').toString(),
         customerEmail: (j['customerEmail'] ?? '').toString(),
         totalInr: (j['totalInr'] ?? 0).toDouble(),
-        paymentGateway: (j['paymentGateway'] ?? 'sandbox').toString(),
+        paymentGateway: (j['paymentGateway'] ?? 'emulated').toString(),
         paymentStatus: (j['paymentStatus'] ?? 'pending').toString(),
         gatewayOrderId: (j['gatewayOrderId'] ?? '').toString(),
         gatewayPaymentId: (j['gatewayPaymentId'] ?? '').toString(),
         fulfillmentStatus: (j['fulfillmentStatus'] ?? 'placed').toString(),
+        dispatchStatus: (j['dispatchStatus'] ?? 'pending_dispatch').toString(),
+        courierProvider: (j['courierProvider'] ?? 'Unassigned').toString(),
+        trackingNumber: (j['trackingNumber'] ?? '').toString(),
+        trackingUrl: (j['trackingUrl'] ?? '').toString(),
+        estimatedDelivery: (j['estimatedDelivery'] ?? '').toString(),
+        dispatchNotes: (j['dispatchNotes'] ?? '').toString(),
         itemsCount: ((j['items'] ?? []) as List).length,
+      );
+}
+
+class SpecialOrder {
+  final String id;
+  final String referenceNumber;
+  final String orderType;
+  final String customerName;
+  final String customerEmail;
+  final String customerPhone;
+  final String title;
+  final int quantity;
+  final String customSpecs;
+  final double quotedAmountInr;
+  final double advancePaidInr;
+  final String targetDate;
+  final String stage;
+  final String fulfillmentStatus;
+  final String dispatchStatus;
+  final String courierProvider;
+  final String trackingNumber;
+  final String trackingUrl;
+  final String estimatedDelivery;
+  final String notes;
+
+  SpecialOrder({
+    required this.id,
+    required this.referenceNumber,
+    required this.orderType,
+    required this.customerName,
+    required this.customerEmail,
+    required this.customerPhone,
+    required this.title,
+    required this.quantity,
+    required this.customSpecs,
+    required this.quotedAmountInr,
+    required this.advancePaidInr,
+    required this.targetDate,
+    required this.stage,
+    required this.fulfillmentStatus,
+    required this.dispatchStatus,
+    required this.courierProvider,
+    required this.trackingNumber,
+    required this.trackingUrl,
+    required this.estimatedDelivery,
+    required this.notes,
+  });
+
+  factory SpecialOrder.fromJson(Map<String, dynamic> j) => SpecialOrder(
+        id: (j['id'] ?? '').toString(),
+        referenceNumber: (j['referenceNumber'] ?? '').toString(),
+        orderType: (j['orderType'] ?? 'special_commission').toString(),
+        customerName: (j['customerName'] ?? '').toString(),
+        customerEmail: (j['customerEmail'] ?? '').toString(),
+        customerPhone: (j['customerPhone'] ?? '').toString(),
+        title: (j['title'] ?? '').toString(),
+        quantity: (j['quantity'] ?? 1).toInt(),
+        customSpecs: (j['customSpecs'] ?? '').toString(),
+        quotedAmountInr: (j['quotedAmountInr'] ?? 0).toDouble(),
+        advancePaidInr: (j['advancePaidInr'] ?? 0).toDouble(),
+        targetDate: (j['targetDate'] ?? '').toString(),
+        stage: (j['stage'] ?? 'inquiry').toString(),
+        fulfillmentStatus: (j['fulfillmentStatus'] ?? 'pending').toString(),
+        dispatchStatus: (j['dispatchStatus'] ?? 'pending_dispatch').toString(),
+        courierProvider: (j['courierProvider'] ?? 'Unassigned').toString(),
+        trackingNumber: (j['trackingNumber'] ?? '').toString(),
+        trackingUrl: (j['trackingUrl'] ?? '').toString(),
+        estimatedDelivery: (j['estimatedDelivery'] ?? '').toString(),
+        notes: (j['notes'] ?? '').toString(),
       );
 }
 

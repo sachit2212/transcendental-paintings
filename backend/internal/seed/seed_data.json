@@ -886,7 +886,39 @@
       "notes": "Loves Royal Cobalt mandalas & festive Jarokha sets. Interested in Diwali bulk hampers.",
       "lastContactedAt": 1797142102213,
       "createdAt": 1794722902213,
-      "updatedAt": 1797142102213
+      "updatedAt": 1797142102213,
+      "journeyStage": "advocate",
+      "acquisitionChannel": "Instagram (@transcendental_paintings)",
+      "journeyEvents": [
+        {
+          "stage": "discovered",
+          "eventType": "channel_entry",
+          "title": "Discovered via Instagram Reel",
+          "details": "Saved Royal Cobalt Mandala post",
+          "timestamp": 1794734738741
+        },
+        {
+          "stage": "purchased",
+          "eventType": "order_paid",
+          "title": "Placed Order TP-ORD-202601",
+          "details": "₹3,200 · Royal Cobalt Mandala + Saffron Jarokha",
+          "timestamp": 1796981138741
+        },
+        {
+          "stage": "repeat_collector",
+          "eventType": "dispatch_update",
+          "title": "Dispatched via BlueDart (AWB BD88492011IN)",
+          "details": "Handed over from Mumbai studio",
+          "timestamp": 1797153938741
+        },
+        {
+          "stage": "advocate",
+          "eventType": "special_order_created",
+          "title": "Requested 25 Sangeet Return Gifts (TP-BLK-1001)",
+          "details": "Custom cobalt & gold Mirror Mosaic 4-inch batch",
+          "timestamp": 1797240338741
+        }
+      ]
     },
     {
       "id": "cust_1002",
@@ -904,7 +936,25 @@
       "notes": "Ordered Peacock Wall Clock + Royal Elephant for housewarming.",
       "lastContactedAt": 1796882902213,
       "createdAt": 1796018902213,
-      "updatedAt": 1796882902213
+      "updatedAt": 1796882902213,
+      "journeyStage": "repeat_collector",
+      "acquisitionChannel": "Google Search (Lippan Art Clock)",
+      "journeyEvents": [
+        {
+          "stage": "discovered",
+          "eventType": "blog_read",
+          "title": "Read \"What Is Lippan Art?\" Journal",
+          "details": "Landed via organic search",
+          "timestamp": 1796030738741
+        },
+        {
+          "stage": "repeat_collector",
+          "eventType": "order_paid",
+          "title": "Purchased Peacock 14\" Wall Clock & Royal Elephant",
+          "details": "Delivered via Delhivery",
+          "timestamp": 1796894738741
+        }
+      ]
     },
     {
       "id": "cust_1003",
@@ -922,7 +972,25 @@
       "notes": "Purchased Ganesha Mandala; requested care tips for monsoon humidity.",
       "lastContactedAt": 1797228502213,
       "createdAt": 1796969302213,
-      "updatedAt": 1797228502213
+      "updatedAt": 1797228502213,
+      "journeyStage": "purchased",
+      "acquisitionChannel": "AI Search (Perplexity / AEO)",
+      "journeyEvents": [
+        {
+          "stage": "discovered",
+          "eventType": "blog_read",
+          "title": "Visited Vastu & Spiritual Art Guide",
+          "details": "Discovered via AI assistant citation",
+          "timestamp": 1796981138741
+        },
+        {
+          "stage": "purchased",
+          "eventType": "order_paid",
+          "title": "Ordered Lord Ganesha Emerald Mandala (10\")",
+          "details": "₹1,650 · Delivered safely",
+          "timestamp": 1797153938741
+        }
+      ]
     }
   ],
   "orders": [
@@ -965,7 +1033,14 @@
       "gatewayPaymentId": "pay_sandbox_202601",
       "fulfillmentStatus": "shipped",
       "createdAt": 1796969302213,
-      "updatedAt": 1797142102213
+      "updatedAt": 1797142102213,
+      "dispatchStatus": "in_transit",
+      "courierProvider": "BlueDart",
+      "trackingNumber": "BD88492011IN",
+      "trackingUrl": "https://www.bluedart.com/tracking?trackFor=0&trackNo=BD88492011IN",
+      "estimatedDelivery": "2026-12-18",
+      "dispatchNotes": "Fragile mirror-cushion crate · Signature required",
+      "dispatchedAt": 1797153938741
     }
   ],
   "tickets": [
@@ -1257,6 +1332,58 @@
       "published": true,
       "publishedAt": 1797228502213,
       "updatedAt": 1797228502213
+    }
+  ],
+  "specialOrders": [
+    {
+      "id": "spl_1001",
+      "referenceNumber": "TP-BLK-1001",
+      "orderType": "bulk_order",
+      "customerId": "cust_1001",
+      "customerName": "Ananya Mehta",
+      "customerEmail": "ananya.mehta@example.com",
+      "customerPhone": "9820112233",
+      "title": "25 Custom Cobalt & Gold 4\" Mirror Mosaic Sangeet Return Gifts",
+      "quantity": 25,
+      "customSpecs": "4-inch diameter Mirror Mosaic in Royal Cobalt + Antique Gold rim, ivory keepsake boxes with Drashti care card.",
+      "quotedAmountInr": 4250,
+      "advancePaidInr": 2000,
+      "targetDate": "2026-12-28",
+      "stage": "crafting",
+      "fulfillmentStatus": "in_production",
+      "dispatchStatus": "pending_dispatch",
+      "courierProvider": "BlueDart",
+      "trackingNumber": "",
+      "trackingUrl": "",
+      "estimatedDelivery": "2026-12-27",
+      "notes": "Batch 1 of 25 mirrors cured; gift ribbons approved by Ananya on WhatsApp.",
+      "createdAt": 1797153938741,
+      "updatedAt": 1797240338741
+    },
+    {
+      "id": "spl_1002",
+      "referenceNumber": "TP-COM-1002",
+      "orderType": "special_commission",
+      "customerId": "cust_1003",
+      "customerName": "Kavita Iyer",
+      "customerEmail": "kavita.iyer@example.com",
+      "customerPhone": "9845098765",
+      "title": "20-inch Bespoke Peacock & Lotus Puja Room Lippan Centerpiece",
+      "quantity": 1,
+      "customSpecs": "20-inch circular teak-finish MDF, emerald & gold Lippan clay relief with teardrop silver mirrors and heavy brass hook.",
+      "quotedAmountInr": 5800,
+      "advancePaidInr": 5800,
+      "targetDate": "2026-12-22",
+      "stage": "dispatched",
+      "fulfillmentStatus": "dispatched",
+      "dispatchStatus": "in_transit",
+      "courierProvider": "Delhivery",
+      "trackingNumber": "DLV77401928IN",
+      "trackingUrl": "https://www.delhivery.com/track/package/DLV77401928IN",
+      "estimatedDelivery": "2026-12-18",
+      "notes": "Double foam-crated wooden box dispatch from Mumbai hub.",
+      "createdAt": 1796808338741,
+      "updatedAt": 1797240338741
     }
   ]
 }

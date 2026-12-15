@@ -25,6 +25,8 @@ export const upsertCustomer = mutation({
     notes: v.optional(v.string()),
     successOwner: v.optional(v.string()),
     healthScore: v.optional(v.number()),
+    journeyStage: v.optional(v.string()),
+    acquisitionChannel: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const now = Date.now();
@@ -44,6 +46,8 @@ export const upsertCustomer = mutation({
         notes: args.notes ?? existing.notes,
         successOwner: args.successOwner ?? existing.successOwner,
         healthScore: args.healthScore ?? existing.healthScore,
+        journeyStage: args.journeyStage ?? existing.journeyStage ?? "browsing",
+        acquisitionChannel: args.acquisitionChannel ?? existing.acquisitionChannel ?? "Direct",
         updatedAt: now,
       });
       return await ctx.db.get(existing._id);
@@ -62,6 +66,17 @@ export const upsertCustomer = mutation({
       healthScore: args.healthScore ?? 85,
       successOwner: args.successOwner ?? "Drashti Studio Concierge",
       notes: args.notes ?? "",
+      journeyStage: args.journeyStage ?? "discovered",
+      acquisitionChannel: args.acquisitionChannel ?? "Direct",
+      journeyEvents: [
+        {
+          stage: args.journeyStage ?? "discovered",
+          eventType: "profile_created",
+          title: "Customer Profile Created",
+          details: `Acquired via ${args.acquisitionChannel ?? "Direct"}`,
+          timestamp: now,
+        },
+      ],
       lastContactedAt: now,
       createdAt: now,
       updatedAt: now,
@@ -77,6 +92,8 @@ export const updateCustomerSuccess = mutation({
     healthScore: v.optional(v.number()),
     notes: v.optional(v.string()),
     successOwner: v.optional(v.string()),
+    journeyStage: v.optional(v.string()),
+    acquisitionChannel: v.optional(v.string()),
     markContacted: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
@@ -88,7 +105,40 @@ export const updateCustomerSuccess = mutation({
       healthScore: args.healthScore ?? existing.healthScore,
       notes: args.notes ?? existing.notes,
       successOwner: args.successOwner ?? existing.successOwner,
+      journeyStage: args.journeyStage ?? existing.journeyStage,
+      acquisitionChannel: args.acquisitionChannel ?? existing.acquisitionChannel,
       lastContactedAt: args.markContacted ? now : existing.lastContactedAt,
+      updatedAt: now,
+    });
+    return await ctx.db.get(args.id);
+  },
+});
+
+export const addJourneyEvent = mutation({
+  args: {
+    id: v.id("customers"),
+    stage: v.string(),
+    eventType: v.string(),
+    title: v.string(),
+    details: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const now = Date.now();
+    const existing = await ctx.db.get(args.id);
+    if (!existing) throw new Error("Customer not found");
+    const events = [
+      ...(existing.journeyEvents ?? []),
+      {
+        stage: args.stage,
+        eventType: args.eventType,
+        title: args.title,
+        details: args.details,
+        timestamp: now,
+      },
+    ];
+    await ctx.db.patch(args.id, {
+      journeyStage: args.stage,
+      journeyEvents: events,
       updatedAt: now,
     });
     return await ctx.db.get(args.id);
@@ -140,11 +190,36 @@ export const createTicket = mutation({
         healthScore: 80,
         successOwner: "Drashti Studio Concierge",
         notes: `Created from support inquiry: ${args.subject}`,
+        journeyStage: "engaged",
+        acquisitionChannel: "Support Portal",
+        journeyEvents: [
+          {
+            stage: "engaged",
+            eventType: "support_inquiry",
+            title: `Inquiry: ${args.subject}`,
+            details: args.category,
+            timestamp: now,
+          },
+        ],
         lastContactedAt: now,
         createdAt: now,
         updatedAt: now,
       });
       customer = await ctx.db.get(custId);
+    } else {
+      await ctx.db.patch(customer._id, {
+        journeyEvents: [
+          ...(customer.journeyEvents ?? []),
+          {
+            stage: customer.journeyStage ?? "engaged",
+            eventType: "support_inquiry",
+            title: `Inquiry: ${args.subject}`,
+            details: args.category,
+            timestamp: now,
+          },
+        ],
+        updatedAt: now,
+      });
     }
 
     const ticketNumber = `TP-CS-${String(now).slice(-6)}`;

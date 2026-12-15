@@ -3,6 +3,7 @@ import '../models/models.dart';
 import '../services/web_bridge.dart';
 import '../state/app_state.dart';
 import '../theme/brand_theme.dart';
+import 'cms_crm_tabs.dart';
 
 class CMSPage extends StatefulWidget {
   final AppState state;
@@ -24,7 +25,7 @@ class _CMSPageState extends State<CMSPage> with SingleTickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: 4, vsync: this);
+    _tabs = TabController(length: 5, vsync: this);
   }
 
   @override
@@ -130,8 +131,9 @@ class _CMSPageState extends State<CMSPage> with SingleTickerProviderStateMixin {
                   indicatorColor: BrandColors.cobalt,
                   tabs: [
                     Tab(text: 'Products (${widget.state.cmsProducts.length})'),
-                    Tab(text: 'Customers (${widget.state.cmsCustomers.length})'),
-                    Tab(text: 'Orders (${widget.state.cmsOrders.length})'),
+                    Tab(text: 'CRM & Journeys (${widget.state.cmsCustomers.length})'),
+                    Tab(text: 'Orders & Dispatch (${widget.state.cmsOrders.length})'),
+                    Tab(text: 'Commissions & Bulk (${widget.state.cmsSpecialOrders.length})'),
                     Tab(text: 'Blogs (${widget.state.cmsBlogs.length})'),
                   ],
                 ),
@@ -155,8 +157,9 @@ class _CMSPageState extends State<CMSPage> with SingleTickerProviderStateMixin {
             controller: _tabs,
             children: [
               _buildProductsTab(isMobile),
-              _buildCustomersSuccessTab(isMobile),
-              _buildOrdersTab(isMobile),
+              CRMJourneysTab(state: widget.state, isMobile: isMobile),
+              OrdersDispatchTab(state: widget.state, isMobile: isMobile),
+              SpecialCommissionsTab(state: widget.state, isMobile: isMobile),
               _buildBlogsTab(isMobile),
             ],
           ),
@@ -539,298 +542,6 @@ class _CMSPageState extends State<CMSPage> with SingleTickerProviderStateMixin {
                 );
               }),
             ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCustomersSuccessTab(bool isMobile) {
-    return SingleChildScrollView(
-      padding: EdgeInsets.all(isMobile ? 12 : 20),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1180),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('CUSTOMER MANAGEMENT (CRM)', style: BrandTheme.displaySerif(size: isMobile ? 20 : 24)),
-              const SizedBox(height: 10),
-              ...widget.state.cmsCustomers.map((c) => Container(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: BrandColors.surface,
-                      border: Border.all(color: BrandColors.cobalt),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Wrap(
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 10,
-                          runSpacing: 6,
-                          children: [
-                            Text('${c.name}  ·  ${c.email}  ·  ${c.phone}',
-                                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
-                            Wrap(
-                              spacing: 8,
-                              children: [
-                                Chip(
-                                  label: Text(c.segment.toUpperCase(), style: const TextStyle(fontSize: 11)),
-                                  backgroundColor: BrandColors.parchmentBox,
-                                ),
-                                Chip(
-                                  label: Text('Health: ${c.healthScore}%', style: const TextStyle(fontSize: 11)),
-                                  backgroundColor: c.healthScore >= 80
-                                      ? BrandColors.success.withOpacity(0.15)
-                                      : BrandColors.warning.withOpacity(0.15),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Text('City: ${c.city}, ${c.state}  |  Orders: ${c.ordersCount}  |  Lifetime Value: ₹${c.lifetimeValueInr.toStringAsFixed(0)}'),
-                        if (c.notes.isNotEmpty) Text('Success Notes: ${c.notes}', style: const TextStyle(fontStyle: FontStyle.italic)),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 10,
-                          runSpacing: 6,
-                          children: [
-                            OutlinedButton(
-                              onPressed: () => _openCustomerSuccessEditor(c),
-                              child: const Text('Update Health & Notes'),
-                            ),
-                            TextButton(
-                              onPressed: () async {
-                                await widget.state.api.cmsUpdateCustomerSuccess(c.id, {'markContacted': true});
-                                await widget.state.refreshCMSData();
-                              },
-                              child: const Text('Log Touchpoint'),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  )),
-              const SizedBox(height: 22),
-              DiamondDivider(width: isMobile ? 180 : 280),
-              const SizedBox(height: 14),
-              Text('CUSTOMER SUCCESS TICKET INBOX', style: BrandTheme.displaySerif(size: isMobile ? 20 : 24)),
-              const SizedBox(height: 10),
-              ...widget.state.cmsTickets.map((t) => Container(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: BrandColors.parchmentBox,
-                      border: Border.all(color: BrandColors.cobalt),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Wrap(
-                          alignment: WrapAlignment.spaceBetween,
-                          spacing: 8,
-                          runSpacing: 4,
-                          children: [
-                            Text('${t.ticketNumber} · ${t.subject}',
-                                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
-                            Text('${t.status.toUpperCase()} (${t.priority})',
-                                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Text('${t.customerName} (${t.customerEmail}) · Category: ${t.category}'),
-                        const Divider(),
-                        ...t.messages.map((m) => Padding(
-                              padding: const EdgeInsets.only(bottom: 6),
-                              child: Text('[${m.sender}]: ${m.body}',
-                                  style: TextStyle(
-                                    color: m.role == 'success_team' ? BrandColors.cobalt : BrandColors.cobaltDark,
-                                    fontWeight: m.role == 'success_team' ? FontWeight.w600 : FontWeight.normal,
-                                  )),
-                            )),
-                        const SizedBox(height: 8),
-                        ElevatedButton.icon(
-                          onPressed: () => _openTicketReplyDialog(t),
-                          icon: const Icon(Icons.reply, size: 16),
-                          label: const Text('Reply / Update Status'),
-                        ),
-                      ],
-                    ),
-                  )),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _openCustomerSuccessEditor(Customer c) async {
-    final notesCtrl = TextEditingController(text: c.notes);
-    String segment = c.segment;
-    double health = c.healthScore.toDouble();
-    await showDialog(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setLocal) => AlertDialog(
-          backgroundColor: BrandColors.ivory,
-          title: Text('Customer Success: ${c.name}'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DropdownButtonFormField<String>(
-                  value: segment,
-                  decoration: const InputDecoration(labelText: 'Segment'),
-                  items: const [
-                    DropdownMenuItem(value: 'vip', child: Text('VIP')),
-                    DropdownMenuItem(value: 'repeat', child: Text('Repeat')),
-                    DropdownMenuItem(value: 'new', child: Text('New')),
-                    DropdownMenuItem(value: 'at_risk', child: Text('At Risk')),
-                  ],
-                  onChanged: (v) => setLocal(() => segment = v ?? 'new'),
-                ),
-                const SizedBox(height: 12),
-                Text('Health Score: ${health.round()}%'),
-                Slider(
-                  value: health,
-                  min: 0,
-                  max: 100,
-                  divisions: 20,
-                  onChanged: (v) => setLocal(() => health = v),
-                ),
-                TextField(controller: notesCtrl, maxLines: 3, decoration: const InputDecoration(labelText: 'Success Notes')),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
-            ElevatedButton(
-              onPressed: () async {
-                await widget.state.api.cmsUpdateCustomerSuccess(c.id, {
-                  'segment': segment,
-                  'healthScore': health.round(),
-                  'notes': notesCtrl.text.trim(),
-                  'markContacted': true,
-                });
-                await widget.state.refreshCMSData();
-                if (ctx.mounted) Navigator.of(ctx).pop();
-              },
-              child: const Text('Save'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Future<void> _openTicketReplyDialog(SupportTicket t) async {
-    final replyCtrl = TextEditingController();
-    String status = t.status;
-    await showDialog(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setLocal) => AlertDialog(
-          backgroundColor: BrandColors.ivory,
-          title: Text('Reply to ${t.ticketNumber}'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DropdownButtonFormField<String>(
-                  value: status,
-                  decoration: const InputDecoration(labelText: 'Ticket Status'),
-                  items: const [
-                    DropdownMenuItem(value: 'open', child: Text('Open')),
-                    DropdownMenuItem(value: 'in_progress', child: Text('In Progress')),
-                    DropdownMenuItem(value: 'waiting_customer', child: Text('Waiting Customer')),
-                    DropdownMenuItem(value: 'resolved', child: Text('Resolved')),
-                  ],
-                  onChanged: (v) => setLocal(() => status = v ?? t.status),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: replyCtrl,
-                  maxLines: 4,
-                  decoration: const InputDecoration(labelText: 'Message from Drashti Studio Concierge'),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
-            ElevatedButton(
-              onPressed: () async {
-                await widget.state.api.cmsReplyTicket(t.id, replyCtrl.text.trim(), status);
-                await widget.state.refreshCMSData();
-                if (ctx.mounted) Navigator.of(ctx).pop();
-              },
-              child: const Text('Send Reply'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildOrdersTab(bool isMobile) {
-    return SingleChildScrollView(
-      padding: EdgeInsets.all(isMobile ? 12 : 20),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1120),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('ORDERS & PAYMENT LEDGER', style: BrandTheme.displaySerif(size: isMobile ? 20 : 24)),
-              const SizedBox(height: 12),
-              ...widget.state.cmsOrders.map((o) => Container(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: BrandColors.surface,
-                      border: Border.all(color: BrandColors.cobalt),
-                    ),
-                    child: LayoutBuilder(builder: (ctx, box) {
-                      final narrow = box.maxWidth < 560;
-                      final info = Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('${o.orderNumber} · ${o.customerName} (${o.customerEmail})',
-                              style: const TextStyle(fontWeight: FontWeight.w700)),
-                          Text('Amount: ₹${o.totalInr.toStringAsFixed(0)} · Items: ${o.itemsCount} · ${o.paymentGateway} (${o.paymentStatus})'),
-                          Text('Ref: ${o.gatewayOrderId} ${o.gatewayPaymentId.isNotEmpty ? "· ${o.gatewayPaymentId}" : ""}',
-                              style: const TextStyle(fontSize: 12, color: BrandColors.cobaltMuted)),
-                        ],
-                      );
-                      final dd = DropdownButton<String>(
-                        value: o.fulfillmentStatus,
-                        items: const [
-                          DropdownMenuItem(value: 'placed', child: Text('Placed')),
-                          DropdownMenuItem(value: 'crafting', child: Text('Crafting')),
-                          DropdownMenuItem(value: 'shipped', child: Text('Shipped')),
-                          DropdownMenuItem(value: 'delivered', child: Text('Delivered')),
-                          DropdownMenuItem(value: 'cancelled', child: Text('Cancelled')),
-                        ],
-                        onChanged: (val) async {
-                          if (val == null) return;
-                          await widget.state.api.cmsUpdateOrderFulfillment(o.id, val);
-                          await widget.state.refreshCMSData();
-                        },
-                      );
-                      if (narrow) {
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [info, const SizedBox(height: 8), Align(alignment: Alignment.centerRight, child: dd)],
-                        );
-                      }
-                      return Row(children: [Expanded(child: info), const SizedBox(width: 12), dd]);
-                    }),
-                  )),
-            ],
           ),
         ),
       ),

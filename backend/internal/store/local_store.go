@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 	"sort"
@@ -16,11 +17,12 @@ import (
 )
 
 type localSnapshot struct {
-	Products []models.Product       `json:"products"`
-	Customers []models.Customer     `json:"customers"`
-	Orders   []models.Order         `json:"orders"`
-	Tickets  []models.SupportTicket `json:"tickets"`
-	Blogs    []models.BlogPost      `json:"blogs"`
+	Products      []models.Product       `json:"products"`
+	Customers     []models.Customer      `json:"customers"`
+	Orders        []models.Order         `json:"orders"`
+	SpecialOrders []models.SpecialOrder  `json:"specialOrders"`
+	Tickets       []models.SupportTicket `json:"tickets"`
+	Blogs         []models.BlogPost      `json:"blogs"`
 }
 
 type LocalStore struct {
@@ -43,26 +45,51 @@ func (s *LocalStore) loadOrSeed() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	if s.filePath != "" {
-		if raw, err := os.ReadFile(s.filePath); err == nil && len(raw) > 0 {
-			var snap localSnapshot
-			if err := json.Unmarshal(raw, &snap); err == nil && len(snap.Products) > 0 {
-				s.data = snap
-				return nil
-			}
-		}
-	}
-
 	seeded, err := seed.DefaultData()
 	if err != nil {
 		return err
 	}
+
+	if s.filePath != "" {
+		if raw, err := os.ReadFile(s.filePath); err == nil && len(raw) > 0 {
+			var snap localSnapshot
+			if err := json.Unmarshal(raw, &snap); err == nil && len(snap.Products) > 0 {
+				// Backfill new schema fields cleanly on existing staging volumes
+				if len(snap.SpecialOrders) == 0 && len(seeded.SpecialOrders) > 0 {
+					snap.SpecialOrders = seeded.SpecialOrders
+				}
+				for i := range snap.Customers {
+					if snap.Customers[i].JourneyStage == "" {
+						snap.Customers[i].JourneyStage = "purchased"
+					}
+					if snap.Customers[i].AcquisitionChannel == "" {
+						snap.Customers[i].AcquisitionChannel = "Direct"
+					}
+					if snap.Customers[i].JourneyEvents == nil {
+						snap.Customers[i].JourneyEvents = []models.JourneyEvent{}
+					}
+				}
+				for i := range snap.Orders {
+					if snap.Orders[i].DispatchStatus == "" {
+						snap.Orders[i].DispatchStatus = "pending_dispatch"
+					}
+					if snap.Orders[i].CourierProvider == "" {
+						snap.Orders[i].CourierProvider = "Unassigned"
+					}
+				}
+				s.data = snap
+				return s.persistLocked()
+			}
+		}
+	}
+
 	s.data = localSnapshot{
-		Products:  seeded.Products,
-		Customers: seeded.Customers,
-		Orders:    seeded.Orders,
-		Tickets:   seeded.Tickets,
-		Blogs:     seeded.Blogs,
+		Products:      seeded.Products,
+		Customers:     seeded.Customers,
+		Orders:        seeded.Orders,
+		SpecialOrders: seeded.SpecialOrders,
+		Tickets:       seeded.Tickets,
+		Blogs:         seeded.Blogs,
 	}
 	return s.persistLocked()
 }
@@ -79,6 +106,28 @@ func (s *LocalStore) persistLocked() error {
 		return err
 	}
 	return os.WriteFile(s.filePath, b, 0o644)
+}
+
+func BuildCourierTrackingURL(provider, trackingNum string) string {
+	p := strings.ToLower(strings.TrimSpace(provider))
+	t := url.QueryEscape(strings.TrimSpace(trackingNum))
+	if t == "" {
+		return ""
+	}
+	switch {
+	case strings.Contains(p, "delhivery"):
+		return "https://www.delhivery.com/track/package/" + t
+	case strings.Contains(p, "bluedart"):
+		return "https://www.bluedart.com/tracking?trackFor=0&trackNo=" + t
+	case strings.Contains(p, "dtdc"):
+		return "https://www.dtdc.in/tracking/shipment-tracking.asp?strCnno=" + t
+	case strings.Contains(p, "india post"):
+		return "https://www.indiapost.gov.in/_layouts/15/dop.portal.tracking/trackconsignment.aspx"
+	case strings.Contains(p, "shiprocket"):
+		return "https://shiprocket.co/tracking/" + t
+	default:
+		return ""
+	}
 }
 
 func (s *LocalStore) ListPublicProducts(_ context.Context, collection, search string) ([]models.Product, error) {
@@ -325,6 +374,12 @@ func (s *LocalStore) UpsertCustomer(_ context.Context, c models.Customer) (*mode
 			if c.Notes != "" {
 				ex.Notes = c.Notes
 			}
+			if c.JourneyStage != "" {
+				ex.JourneyStage = c.JourneyStage
+			}
+			if c.AcquisitionChannel != "" {
+				ex.AcquisitionChannel = c.AcquisitionChannel
+			}
 			ex.UpdatedAt = now
 			_ = s.persistLocked()
 			cp := *ex
@@ -344,6 +399,23 @@ func (s *LocalStore) UpsertCustomer(_ context.Context, c models.Customer) (*mode
 	if c.SuccessOwner == "" {
 		c.SuccessOwner = "Drashti Studio Concierge"
 	}
+	if c.JourneyStage == "" {
+		c.JourneyStage = "discovered"
+	}
+	if c.AcquisitionChannel == "" {
+		c.AcquisitionChannel = "Direct"
+	}
+	if len(c.JourneyEvents) == 0 {
+		c.JourneyEvents = []models.JourneyEvent{
+			{
+				Stage:     c.JourneyStage,
+				EventType: "profile_created",
+				Title:     "Customer Profile Created",
+				Details:   "Acquired via " + c.AcquisitionChannel,
+				Timestamp: now,
+			},
+		}
+	}
 	c.LastContactedAt = now
 	c.CreatedAt = now
 	c.UpdatedAt = now
@@ -355,7 +427,7 @@ func (s *LocalStore) UpsertCustomer(_ context.Context, c models.Customer) (*mode
 	return &cp, nil
 }
 
-func (s *LocalStore) UpdateCustomerSuccess(_ context.Context, id, segment string, healthScore *int, notes, successOwner *string, markContacted bool) (*models.Customer, error) {
+func (s *LocalStore) UpdateCustomerSuccess(_ context.Context, id, segment string, healthScore *int, notes, successOwner, journeyStage, acquisitionChannel *string, markContacted bool) (*models.Customer, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -375,6 +447,12 @@ func (s *LocalStore) UpdateCustomerSuccess(_ context.Context, id, segment string
 			if successOwner != nil {
 				c.SuccessOwner = *successOwner
 			}
+			if journeyStage != nil && *journeyStage != "" {
+				c.JourneyStage = *journeyStage
+			}
+			if acquisitionChannel != nil && *acquisitionChannel != "" {
+				c.AcquisitionChannel = *acquisitionChannel
+			}
 			if markContacted {
 				c.LastContactedAt = now
 			}
@@ -387,6 +465,55 @@ func (s *LocalStore) UpdateCustomerSuccess(_ context.Context, id, segment string
 		}
 	}
 	return nil, errors.New("customer not found")
+}
+
+func (s *LocalStore) AddCustomerJourneyEvent(_ context.Context, id string, ev models.JourneyEvent) (*models.Customer, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	now := time.Now().UnixMilli()
+	if ev.Timestamp == 0 {
+		ev.Timestamp = now
+	}
+	for i := range s.data.Customers {
+		c := &s.data.Customers[i]
+		if c.ID == id || c.Email == strings.ToLower(id) {
+			if ev.Stage != "" {
+				c.JourneyStage = ev.Stage
+			} else {
+				ev.Stage = c.JourneyStage
+			}
+			c.JourneyEvents = append(c.JourneyEvents, ev)
+			c.UpdatedAt = now
+			if err := s.persistLocked(); err != nil {
+				return nil, err
+			}
+			cp := *c
+			return &cp, nil
+		}
+	}
+	return nil, errors.New("customer not found")
+}
+
+func (s *LocalStore) appendJourneyByCustOrEmailLocked(custID, email string, ev models.JourneyEvent) {
+	now := time.Now().UnixMilli()
+	if ev.Timestamp == 0 {
+		ev.Timestamp = now
+	}
+	em := strings.ToLower(strings.TrimSpace(email))
+	for i := range s.data.Customers {
+		c := &s.data.Customers[i]
+		if (custID != "" && c.ID == custID) || (em != "" && c.Email == em) {
+			if ev.Stage != "" {
+				c.JourneyStage = ev.Stage
+			} else {
+				ev.Stage = c.JourneyStage
+			}
+			c.JourneyEvents = append(c.JourneyEvents, ev)
+			c.UpdatedAt = now
+			return
+		}
+	}
 }
 
 func (s *LocalStore) ListTickets(_ context.Context, status string) ([]models.SupportTicket, error) {
@@ -421,17 +548,36 @@ func (s *LocalStore) CreateTicket(_ context.Context, t models.SupportTicket, ini
 	if custID == "" {
 		custID = fmt.Sprintf("cust_%d", now)
 		s.data.Customers = append(s.data.Customers, models.Customer{
-			ID:              custID,
-			Name:            t.CustomerName,
-			Email:           email,
-			Phone:           t.CustomerPhone,
-			Segment:         "new",
-			HealthScore:     80,
-			SuccessOwner:    "Drashti Studio Concierge",
-			Notes:           "Auto-created from Customer Success inquiry: " + t.Subject,
+			ID:                 custID,
+			Name:               t.CustomerName,
+			Email:              email,
+			Phone:              t.CustomerPhone,
+			Segment:            "new",
+			HealthScore:        80,
+			SuccessOwner:       "Drashti Studio Concierge",
+			Notes:              "Auto-created from Customer Success inquiry: " + t.Subject,
+			JourneyStage:       "engaged",
+			AcquisitionChannel: "Support Portal",
+			JourneyEvents: []models.JourneyEvent{
+				{
+					Stage:     "engaged",
+					EventType: "support_inquiry",
+					Title:     "Inquiry: " + t.Subject,
+					Details:   t.Category,
+					Timestamp: now,
+				},
+			},
 			LastContactedAt: now,
 			CreatedAt:       now,
 			UpdatedAt:       now,
+		})
+	} else {
+		s.appendJourneyByCustOrEmailLocked(custID, email, models.JourneyEvent{
+			Stage:     "engaged",
+			EventType: "support_inquiry",
+			Title:     "Inquiry: " + t.Subject,
+			Details:   t.Category,
+			Timestamp: now,
 		})
 	}
 
@@ -556,20 +702,39 @@ func (s *LocalStore) CreateOrder(_ context.Context, o models.Order) (*models.Ord
 	if custID == "" {
 		custID = fmt.Sprintf("cust_%d", now)
 		s.data.Customers = append(s.data.Customers, models.Customer{
-			ID:              custID,
-			Name:            o.CustomerName,
-			Email:           email,
-			Phone:           o.CustomerPhone,
-			City:            o.City,
-			State:           o.State,
-			Address:         o.ShippingAddress,
-			Segment:         "new",
-			HealthScore:     90,
-			SuccessOwner:    "Drashti Studio Concierge",
-			Notes:           "Created during checkout",
+			ID:                 custID,
+			Name:               o.CustomerName,
+			Email:              email,
+			Phone:              o.CustomerPhone,
+			City:               o.City,
+			State:              o.State,
+			Address:            o.ShippingAddress,
+			Segment:            "new",
+			HealthScore:        90,
+			SuccessOwner:       "Drashti Studio Concierge",
+			Notes:              "Created during checkout",
+			JourneyStage:       "cart_active",
+			AcquisitionChannel: "Storefront",
+			JourneyEvents: []models.JourneyEvent{
+				{
+					Stage:     "cart_active",
+					EventType: "checkout_started",
+					Title:     fmt.Sprintf("Checkout Initiated (%s)", o.OrderNumber),
+					Details:   fmt.Sprintf("%d item(s) · ₹%.0f", len(o.Items), o.TotalINR),
+					Timestamp: now,
+				},
+			},
 			LastContactedAt: now,
 			CreatedAt:       now,
 			UpdatedAt:       now,
+		})
+	} else {
+		s.appendJourneyByCustOrEmailLocked(custID, email, models.JourneyEvent{
+			Stage:     "cart_active",
+			EventType: "checkout_started",
+			Title:     fmt.Sprintf("Checkout Initiated (%s)", o.OrderNumber),
+			Details:   fmt.Sprintf("%d item(s) · ₹%.0f", len(o.Items), o.TotalINR),
+			Timestamp: now,
 		})
 	}
 
@@ -580,6 +745,8 @@ func (s *LocalStore) CreateOrder(_ context.Context, o models.Order) (*models.Ord
 	o.CustomerEmail = email
 	o.PaymentStatus = "pending"
 	o.FulfillmentStatus = "placed"
+	o.DispatchStatus = "pending_dispatch"
+	o.CourierProvider = "Unassigned"
 	o.CreatedAt = now
 	o.UpdatedAt = now
 	s.data.Orders = append(s.data.Orders, o)
@@ -617,6 +784,18 @@ func (s *LocalStore) MarkOrderPaid(_ context.Context, gatewayOrderID, gatewayPay
 					} else if c.OrdersCount >= 2 {
 						c.Segment = "repeat"
 					}
+					nextStage := "purchased"
+					if c.OrdersCount >= 2 {
+						nextStage = "repeat_collector"
+					}
+					c.JourneyStage = nextStage
+					c.JourneyEvents = append(c.JourneyEvents, models.JourneyEvent{
+						Stage:     nextStage,
+						EventType: "order_paid",
+						Title:     fmt.Sprintf("Payment Verified (%s)", o.OrderNumber),
+						Details:   fmt.Sprintf("Paid ₹%.0f via %s", o.TotalINR, o.PaymentGateway),
+						Timestamp: now,
+					})
 					if c.HealthScore < 95 {
 						c.HealthScore += 5
 					}
@@ -652,6 +831,232 @@ func (s *LocalStore) UpdateOrderFulfillment(_ context.Context, id, fulfillmentSt
 		}
 	}
 	return nil, errors.New("order not found")
+}
+
+func (s *LocalStore) UpdateOrderDispatch(_ context.Context, id string, req models.DispatchUpdateRequest) (*models.Order, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	now := time.Now().UnixMilli()
+	for i := range s.data.Orders {
+		o := &s.data.Orders[i]
+		if o.ID == id || o.OrderNumber == id {
+			if req.FulfillmentStatus != "" {
+				o.FulfillmentStatus = req.FulfillmentStatus
+			}
+			if req.DispatchStatus != "" {
+				o.DispatchStatus = req.DispatchStatus
+			}
+			if req.CourierProvider != "" {
+				o.CourierProvider = req.CourierProvider
+			}
+			if req.TrackingNumber != "" {
+				o.TrackingNumber = req.TrackingNumber
+			}
+			if req.TrackingURL != "" {
+				o.TrackingURL = req.TrackingURL
+			} else if o.TrackingURL == "" && o.TrackingNumber != "" {
+				o.TrackingURL = BuildCourierTrackingURL(o.CourierProvider, o.TrackingNumber)
+			}
+			if req.EstimatedDelivery != "" {
+				o.EstimatedDelivery = req.EstimatedDelivery
+			}
+			if req.DispatchNotes != "" {
+				o.DispatchNotes = req.DispatchNotes
+			}
+			if (o.DispatchStatus == "handed_over" || o.DispatchStatus == "in_transit") && o.DispatchedAt == 0 {
+				o.DispatchedAt = now
+			}
+			o.UpdatedAt = now
+
+			s.appendJourneyByCustOrEmailLocked(o.CustomerID, o.CustomerEmail, models.JourneyEvent{
+				EventType: "dispatch_update",
+				Title:     fmt.Sprintf("Consignment %s (%s)", strings.ReplaceAll(o.DispatchStatus, "_", " "), o.OrderNumber),
+				Details:   fmt.Sprintf("Courier: %s · Tracking: %s", o.CourierProvider, o.TrackingNumber),
+				Timestamp: now,
+			})
+
+			if err := s.persistLocked(); err != nil {
+				return nil, err
+			}
+			cp := *o
+			return &cp, nil
+		}
+	}
+	return nil, errors.New("order not found")
+}
+
+func (s *LocalStore) ListSpecialOrders(_ context.Context, orderType string) ([]models.SpecialOrder, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	out := make([]models.SpecialOrder, 0)
+	for _, sp := range s.data.SpecialOrders {
+		if orderType != "" && orderType != "all" && sp.OrderType != orderType {
+			continue
+		}
+		out = append(out, sp)
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].UpdatedAt > out[j].UpdatedAt })
+	return out, nil
+}
+
+func (s *LocalStore) CreateSpecialOrder(_ context.Context, sp models.SpecialOrder) (*models.SpecialOrder, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	now := time.Now().UnixMilli()
+	email := strings.ToLower(strings.TrimSpace(sp.CustomerEmail))
+
+	var custID string
+	for _, c := range s.data.Customers {
+		if c.Email == email {
+			custID = c.ID
+			break
+		}
+	}
+	if sp.OrderType == "" {
+		sp.OrderType = "special_commission"
+	}
+	prefix := "TP-COM"
+	if sp.OrderType == "bulk_order" {
+		prefix = "TP-BLK"
+	}
+	if sp.ReferenceNumber == "" {
+		sp.ReferenceNumber = fmt.Sprintf("%s-%06d", prefix, now%1000000)
+	}
+	if sp.ID == "" {
+		sp.ID = fmt.Sprintf("spl_%d", now)
+	}
+	if sp.Stage == "" {
+		sp.Stage = "inquiry"
+	}
+	if sp.FulfillmentStatus == "" {
+		sp.FulfillmentStatus = "pending"
+	}
+	if sp.DispatchStatus == "" {
+		sp.DispatchStatus = "pending_dispatch"
+	}
+	if sp.CourierProvider == "" {
+		sp.CourierProvider = "Unassigned"
+	}
+	if sp.TrackingURL == "" && sp.TrackingNumber != "" {
+		sp.TrackingURL = BuildCourierTrackingURL(sp.CourierProvider, sp.TrackingNumber)
+	}
+	if sp.EstimatedDelivery == "" {
+		sp.EstimatedDelivery = sp.TargetDate
+	}
+
+	if custID == "" && email != "" {
+		custID = fmt.Sprintf("cust_%d", now)
+		seg := "new"
+		if sp.OrderType == "bulk_order" {
+			seg = "vip"
+		}
+		s.data.Customers = append(s.data.Customers, models.Customer{
+			ID:                 custID,
+			Name:               sp.CustomerName,
+			Email:              email,
+			Phone:              sp.CustomerPhone,
+			Segment:            seg,
+			LifetimeValueINR:   sp.AdvancePaidINR,
+			HealthScore:        90,
+			SuccessOwner:       "Drashti Studio Concierge",
+			Notes:              "Created from " + sp.OrderType + ": " + sp.Title,
+			JourneyStage:       "engaged",
+			AcquisitionChannel: "Bespoke / Bulk Desk",
+			JourneyEvents: []models.JourneyEvent{
+				{
+					Stage:     "engaged",
+					EventType: "special_order_created",
+					Title:     fmt.Sprintf("%s: %s", sp.ReferenceNumber, sp.Title),
+					Details:   fmt.Sprintf("Qty %d · Quoted ₹%.0f", sp.Quantity, sp.QuotedAmountINR),
+					Timestamp: now,
+				},
+			},
+			LastContactedAt: now,
+			CreatedAt:       now,
+			UpdatedAt:       now,
+		})
+	} else if custID != "" {
+		s.appendJourneyByCustOrEmailLocked(custID, email, models.JourneyEvent{
+			Stage:     "engaged",
+			EventType: "special_order_created",
+			Title:     fmt.Sprintf("%s: %s", sp.ReferenceNumber, sp.Title),
+			Details:   fmt.Sprintf("Qty %d · Quoted ₹%.0f", sp.Quantity, sp.QuotedAmountINR),
+			Timestamp: now,
+		})
+	}
+
+	sp.CustomerID = custID
+	sp.CustomerEmail = email
+	sp.CreatedAt = now
+	sp.UpdatedAt = now
+	s.data.SpecialOrders = append(s.data.SpecialOrders, sp)
+	if err := s.persistLocked(); err != nil {
+		return nil, err
+	}
+	cp := sp
+	return &cp, nil
+}
+
+func (s *LocalStore) UpdateSpecialOrder(_ context.Context, id string, patch map[string]any) (*models.SpecialOrder, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	now := time.Now().UnixMilli()
+	for i := range s.data.SpecialOrders {
+		sp := &s.data.SpecialOrders[i]
+		if sp.ID == id || sp.ReferenceNumber == id {
+			if v, ok := patch["stage"].(string); ok && v != "" {
+				sp.Stage = v
+			}
+			if v, ok := patch["fulfillmentStatus"].(string); ok && v != "" {
+				sp.FulfillmentStatus = v
+			}
+			if v, ok := patch["dispatchStatus"].(string); ok && v != "" {
+				sp.DispatchStatus = v
+			}
+			if v, ok := patch["courierProvider"].(string); ok && v != "" {
+				sp.CourierProvider = v
+			}
+			if v, ok := patch["trackingNumber"].(string); ok {
+				sp.TrackingNumber = v
+			}
+			if v, ok := patch["trackingUrl"].(string); ok && v != "" {
+				sp.TrackingURL = v
+			} else if sp.TrackingNumber != "" {
+				sp.TrackingURL = BuildCourierTrackingURL(sp.CourierProvider, sp.TrackingNumber)
+			}
+			if v, ok := patch["estimatedDelivery"].(string); ok && v != "" {
+				sp.EstimatedDelivery = v
+			}
+			if v, ok := patch["notes"].(string); ok {
+				sp.Notes = v
+			}
+			if v, ok := patch["quotedAmountInr"].(float64); ok {
+				sp.QuotedAmountINR = v
+			}
+			if v, ok := patch["advancePaidInr"].(float64); ok {
+				sp.AdvancePaidINR = v
+			}
+			sp.UpdatedAt = now
+
+			s.appendJourneyByCustOrEmailLocked(sp.CustomerID, sp.CustomerEmail, models.JourneyEvent{
+				EventType: "special_order_update",
+				Title:     fmt.Sprintf("%s → %s", sp.ReferenceNumber, strings.ReplaceAll(sp.Stage, "_", " ")),
+				Details:   fmt.Sprintf("Fulfillment: %s · Courier: %s (%s)", sp.FulfillmentStatus, sp.CourierProvider, sp.TrackingNumber),
+				Timestamp: now,
+			})
+
+			if err := s.persistLocked(); err != nil {
+				return nil, err
+			}
+			cp := *sp
+			return &cp, nil
+		}
+	}
+	return nil, errors.New("special order not found")
 }
 
 func (s *LocalStore) ListPublishedBlogs(_ context.Context) ([]models.BlogPost, error) {

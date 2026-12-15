@@ -10,11 +10,12 @@ import (
 var seedJSON []byte
 
 type SeedBundle struct {
-	Products  []models.Product       `json:"products"`
-	Customers []models.Customer      `json:"customers"`
-	Orders    []models.Order         `json:"orders"`
-	Tickets   []models.SupportTicket `json:"tickets"`
-	Blogs     []models.BlogPost      `json:"blogs"`
+	Products      []models.Product       `json:"products"`
+	Customers     []models.Customer      `json:"customers"`
+	Orders        []models.Order         `json:"orders"`
+	SpecialOrders []models.SpecialOrder  `json:"specialOrders"`
+	Tickets       []models.SupportTicket `json:"tickets"`
+	Blogs         []models.BlogPost      `json:"blogs"`
 }
 
 func DefaultData() (SeedBundle, error) {

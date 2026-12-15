@@ -63,8 +63,9 @@ func (s *Server) Router() http.Handler {
 	mux.HandleFunc("GET /api/blogs", s.handleListPublishedBlogs)
 	mux.HandleFunc("GET /api/blogs/{slug}", s.handleGetPublishedBlog)
 
-	// Public Support / Custom Commission Inquiry
+	// Public Support / Custom Commission Inquiry & Consignment Tracking
 	mux.HandleFunc("POST /api/tickets", s.handlePublicCreateTicket)
+	mux.HandleFunc("GET /api/track/{ref}", s.handleTrackConsignment)
 
 	// Checkout & Payment Gateway (Razorpay Test / Sandbox)
 	mux.HandleFunc("POST /api/checkout/create-order", s.handleCreateCheckoutOrder)
@@ -85,6 +86,7 @@ func (s *Server) Router() http.Handler {
 	mux.HandleFunc("GET /api/cms/customers", s.requireCMS(s.handleCMSListCustomers))
 	mux.HandleFunc("POST /api/cms/customers", s.requireCMS(s.handleCMSUpsertCustomer))
 	mux.HandleFunc("PATCH /api/cms/customers/{id}", s.requireCMS(s.handleCMSUpdateCustomerSuccess))
+	mux.HandleFunc("POST /api/cms/customers/{id}/journey", s.requireCMS(s.handleCMSAddJourneyEvent))
 
 	mux.HandleFunc("GET /api/cms/tickets", s.requireCMS(s.handleCMSListTickets))
 	mux.HandleFunc("POST /api/cms/tickets/{id}/reply", s.requireCMS(s.handleCMSReplyTicket))
@@ -92,6 +94,11 @@ func (s *Server) Router() http.Handler {
 
 	mux.HandleFunc("GET /api/cms/orders", s.requireCMS(s.handleCMSListOrders))
 	mux.HandleFunc("PATCH /api/cms/orders/{id}/fulfillment", s.requireCMS(s.handleCMSUpdateOrderFulfillment))
+	mux.HandleFunc("PATCH /api/cms/orders/{id}/dispatch", s.requireCMS(s.handleCMSUpdateOrderDispatch))
+
+	mux.HandleFunc("GET /api/cms/special-orders", s.requireCMS(s.handleCMSListSpecialOrders))
+	mux.HandleFunc("POST /api/cms/special-orders", s.requireCMS(s.handleCMSCreateSpecialOrder))
+	mux.HandleFunc("PATCH /api/cms/special-orders/{id}", s.requireCMS(s.handleCMSUpdateSpecialOrder))
 
 	mux.HandleFunc("GET /api/cms/blogs", s.requireCMS(s.handleCMSListBlogs))
 	mux.HandleFunc("POST /api/cms/blogs", s.requireCMS(s.handleCMSUpsertBlog))
@@ -632,17 +639,51 @@ func (s *Server) handleCMSUpsertCustomer(w http.ResponseWriter, r *http.Request)
 func (s *Server) handleCMSUpdateCustomerSuccess(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	var body struct {
-		Segment       string  `json:"segment"`
-		HealthScore   *int    `json:"healthScore"`
-		Notes         *string `json:"notes"`
-		SuccessOwner  *string `json:"successOwner"`
-		MarkContacted bool    `json:"markContacted"`
+		Segment            string  `json:"segment"`
+		HealthScore        *int    `json:"healthScore"`
+		Notes              *string `json:"notes"`
+		SuccessOwner       *string `json:"successOwner"`
+		JourneyStage       *string `json:"journeyStage"`
+		AcquisitionChannel *string `json:"acquisitionChannel"`
+		MarkContacted      bool    `json:"markContacted"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid update payload")
 		return
 	}
-	updated, err := s.Store.UpdateCustomerSuccess(r.Context(), id, body.Segment, body.HealthScore, body.Notes, body.SuccessOwner, body.MarkContacted)
+	updated, err := s.Store.UpdateCustomerSuccess(
+		r.Context(),
+		id,
+		body.Segment,
+		body.HealthScore,
+		body.Notes,
+		body.SuccessOwner,
+		body.JourneyStage,
+		body.AcquisitionChannel,
+		body.MarkContacted,
+	)
+	if err != nil {
+		writeError(w, http.StatusNotFound, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, updated)
+}
+
+func (s *Server) handleCMSAddJourneyEvent(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	var ev models.JourneyEvent
+	if err := json.NewDecoder(r.Body).Decode(&ev); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid journey event payload")
+		return
+	}
+	if strings.TrimSpace(ev.Title) == "" {
+		writeError(w, http.StatusBadRequest, "title is required")
+		return
+	}
+	if ev.EventType == "" {
+		ev.EventType = "manual_touchpoint"
+	}
+	updated, err := s.Store.AddCustomerJourneyEvent(r.Context(), id, ev)
 	if err != nil {
 		writeError(w, http.StatusNotFound, err.Error())
 		return
@@ -730,6 +771,112 @@ func (s *Server) handleCMSUpdateOrderFulfillment(w http.ResponseWriter, r *http.
 		return
 	}
 	writeJSON(w, http.StatusOK, updated)
+}
+
+func (s *Server) handleCMSUpdateOrderDispatch(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	var req models.DispatchUpdateRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid dispatch payload")
+		return
+	}
+	updated, err := s.Store.UpdateOrderDispatch(r.Context(), id, req)
+	if err != nil {
+		writeError(w, http.StatusNotFound, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, updated)
+}
+
+func (s *Server) handleCMSListSpecialOrders(w http.ResponseWriter, r *http.Request) {
+	orderType := r.URL.Query().Get("type")
+	items, err := s.Store.ListSpecialOrders(r.Context(), orderType)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"specialOrders": items})
+}
+
+func (s *Server) handleCMSCreateSpecialOrder(w http.ResponseWriter, r *http.Request) {
+	var sp models.SpecialOrder
+	if err := json.NewDecoder(r.Body).Decode(&sp); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid special order payload")
+		return
+	}
+	if strings.TrimSpace(sp.Title) == "" || strings.TrimSpace(sp.CustomerName) == "" || strings.TrimSpace(sp.CustomerEmail) == "" {
+		writeError(w, http.StatusBadRequest, "title, customerName, and customerEmail are required")
+		return
+	}
+	if sp.Quantity <= 0 {
+		sp.Quantity = 1
+	}
+	created, err := s.Store.CreateSpecialOrder(r.Context(), sp)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusCreated, created)
+}
+
+func (s *Server) handleCMSUpdateSpecialOrder(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	var patch map[string]any
+	if err := json.NewDecoder(r.Body).Decode(&patch); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid update payload")
+		return
+	}
+	updated, err := s.Store.UpdateSpecialOrder(r.Context(), id, patch)
+	if err != nil {
+		writeError(w, http.StatusNotFound, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, updated)
+}
+
+func (s *Server) handleTrackConsignment(w http.ResponseWriter, r *http.Request) {
+	ref := strings.TrimSpace(r.PathValue("ref"))
+	if ref == "" {
+		writeError(w, http.StatusBadRequest, "reference number required")
+		return
+	}
+	orders, _ := s.Store.ListOrders(r.Context())
+	for _, o := range orders {
+		if strings.EqualFold(o.OrderNumber, ref) || strings.EqualFold(o.TrackingNumber, ref) {
+			writeJSON(w, http.StatusOK, map[string]any{
+				"kind":              "standard_order",
+				"reference":         o.OrderNumber,
+				"customerName":      o.CustomerName,
+				"fulfillmentStatus": o.FulfillmentStatus,
+				"dispatchStatus":    o.DispatchStatus,
+				"courierProvider":   o.CourierProvider,
+				"trackingNumber":    o.TrackingNumber,
+				"trackingUrl":       o.TrackingURL,
+				"estimatedDelivery": o.EstimatedDelivery,
+			})
+			return
+		}
+	}
+	specials, _ := s.Store.ListSpecialOrders(r.Context(), "all")
+	for _, sp := range specials {
+		if strings.EqualFold(sp.ReferenceNumber, ref) || strings.EqualFold(sp.TrackingNumber, ref) {
+			writeJSON(w, http.StatusOK, map[string]any{
+				"kind":              sp.OrderType,
+				"reference":         sp.ReferenceNumber,
+				"title":             sp.Title,
+				"customerName":      sp.CustomerName,
+				"stage":             sp.Stage,
+				"fulfillmentStatus": sp.FulfillmentStatus,
+				"dispatchStatus":    sp.DispatchStatus,
+				"courierProvider":   sp.CourierProvider,
+				"trackingNumber":    sp.TrackingNumber,
+				"trackingUrl":       sp.TrackingURL,
+				"estimatedDelivery": sp.EstimatedDelivery,
+			})
+			return
+		}
+	}
+	writeError(w, http.StatusNotFound, "consignment not found")
 }
 
 func (s *Server) handleCMSListBlogs(w http.ResponseWriter, r *http.Request) {

@@ -332,7 +332,7 @@ func (c *ConvexStore) UpsertCustomer(ctx context.Context, cust models.Customer) 
 	return &item, nil
 }
 
-func (c *ConvexStore) UpdateCustomerSuccess(ctx context.Context, id, segment string, healthScore *int, notes, successOwner *string, markContacted bool) (*models.Customer, error) {
+func (c *ConvexStore) UpdateCustomerSuccess(ctx context.Context, id, segment string, healthScore *int, notes, successOwner, journeyStage, acquisitionChannel *string, markContacted bool) (*models.Customer, error) {
 	type rawCust struct {
 		ConvexID string `json:"_id"`
 		models.Customer
@@ -350,8 +350,36 @@ func (c *ConvexStore) UpdateCustomerSuccess(ctx context.Context, id, segment str
 	if successOwner != nil {
 		args["successOwner"] = *successOwner
 	}
+	if journeyStage != nil {
+		args["journeyStage"] = *journeyStage
+	}
+	if acquisitionChannel != nil {
+		args["acquisitionChannel"] = *acquisitionChannel
+	}
 	var raw rawCust
 	if err := c.call(ctx, "mutation", "customers:updateCustomerSuccess", args, &raw); err != nil {
+		return nil, err
+	}
+	item := raw.Customer
+	if item.ID == "" {
+		item.ID = raw.ConvexID
+	}
+	return &item, nil
+}
+
+func (c *ConvexStore) AddCustomerJourneyEvent(ctx context.Context, id string, ev models.JourneyEvent) (*models.Customer, error) {
+	type rawCust struct {
+		ConvexID string `json:"_id"`
+		models.Customer
+	}
+	var raw rawCust
+	if err := c.call(ctx, "mutation", "customers:addJourneyEvent", map[string]any{
+		"id":        id,
+		"stage":     ev.Stage,
+		"eventType": ev.EventType,
+		"title":     ev.Title,
+		"details":   ev.Details,
+	}, &raw); err != nil {
 		return nil, err
 	}
 	item := raw.Customer
@@ -553,6 +581,121 @@ func (c *ConvexStore) UpdateOrderFulfillment(ctx context.Context, id, fulfillmen
 		return nil, err
 	}
 	item := raw.Order
+	if item.ID == "" {
+		item.ID = raw.ConvexID
+	}
+	return &item, nil
+}
+
+func (c *ConvexStore) UpdateOrderDispatch(ctx context.Context, id string, req models.DispatchUpdateRequest) (*models.Order, error) {
+	type rawOrder struct {
+		ConvexID string `json:"_id"`
+		models.Order
+	}
+	trackURL := req.TrackingURL
+	if trackURL == "" && req.TrackingNumber != "" {
+		trackURL = BuildCourierTrackingURL(req.CourierProvider, req.TrackingNumber)
+	}
+	args := map[string]any{"id": id}
+	if req.FulfillmentStatus != "" {
+		args["fulfillmentStatus"] = req.FulfillmentStatus
+	}
+	if req.DispatchStatus != "" {
+		args["dispatchStatus"] = req.DispatchStatus
+	}
+	if req.CourierProvider != "" {
+		args["courierProvider"] = req.CourierProvider
+	}
+	if req.TrackingNumber != "" {
+		args["trackingNumber"] = req.TrackingNumber
+	}
+	if trackURL != "" {
+		args["trackingUrl"] = trackURL
+	}
+	if req.EstimatedDelivery != "" {
+		args["estimatedDelivery"] = req.EstimatedDelivery
+	}
+	if req.DispatchNotes != "" {
+		args["dispatchNotes"] = req.DispatchNotes
+	}
+	var raw rawOrder
+	if err := c.call(ctx, "mutation", "orders:updateDispatch", args, &raw); err != nil {
+		return nil, err
+	}
+	item := raw.Order
+	if item.ID == "" {
+		item.ID = raw.ConvexID
+	}
+	return &item, nil
+}
+
+func (c *ConvexStore) ListSpecialOrders(ctx context.Context, orderType string) ([]models.SpecialOrder, error) {
+	type rawSpecial struct {
+		ConvexID string `json:"_id"`
+		models.SpecialOrder
+	}
+	var raw []rawSpecial
+	args := map[string]any{}
+	if orderType != "" {
+		args["orderType"] = orderType
+	}
+	if err := c.call(ctx, "query", "specialOrders:listSpecialOrders", args, &raw); err != nil {
+		return nil, err
+	}
+	out := make([]models.SpecialOrder, 0, len(raw))
+	for _, r := range raw {
+		item := r.SpecialOrder
+		if item.ID == "" {
+			item.ID = r.ConvexID
+		}
+		out = append(out, item)
+	}
+	return out, nil
+}
+
+func (c *ConvexStore) CreateSpecialOrder(ctx context.Context, sp models.SpecialOrder) (*models.SpecialOrder, error) {
+	type rawSpecial struct {
+		ConvexID string `json:"_id"`
+		models.SpecialOrder
+	}
+	var raw rawSpecial
+	if err := c.call(ctx, "mutation", "specialOrders:createSpecialOrder", map[string]any{
+		"orderType":       sp.OrderType,
+		"customerName":    sp.CustomerName,
+		"customerEmail":   sp.CustomerEmail,
+		"customerPhone":   sp.CustomerPhone,
+		"title":           sp.Title,
+		"quantity":        sp.Quantity,
+		"customSpecs":     sp.CustomSpecs,
+		"quotedAmountInr": sp.QuotedAmountINR,
+		"advancePaidInr":  sp.AdvancePaidINR,
+		"targetDate":      sp.TargetDate,
+		"courierProvider": sp.CourierProvider,
+		"notes":           sp.Notes,
+	}, &raw); err != nil {
+		return nil, err
+	}
+	item := raw.SpecialOrder
+	if item.ID == "" {
+		item.ID = raw.ConvexID
+	}
+	return &item, nil
+}
+
+func (c *ConvexStore) UpdateSpecialOrder(ctx context.Context, id string, patch map[string]any) (*models.SpecialOrder, error) {
+	type rawSpecial struct {
+		ConvexID string `json:"_id"`
+		models.SpecialOrder
+	}
+	args := map[string]any{"id": id}
+	for k, v := range patch {
+		args[k] = v
+	}
+	var raw rawSpecial
+	if err := c.call(ctx, "mutation", "specialOrders:updateSpecialOrder", args, &raw); err != nil {
+		return nil, err
+	}
+	item := raw.SpecialOrder
 	if item.ID == "" {
 		item.ID = raw.ConvexID
 	}

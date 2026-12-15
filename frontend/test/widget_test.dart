@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:transcendental_paintings_web/models/models.dart';
+import 'package:transcendental_paintings_web/pages/cms_crm_tabs.dart';
 import 'package:transcendental_paintings_web/pages/home_page.dart';
 import 'package:transcendental_paintings_web/pages/shop_page.dart';
 import 'package:transcendental_paintings_web/state/app_state.dart';
@@ -155,5 +156,109 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('ART CATALOGUE'), findsOneWidget);
+  });
+
+  testWidgets('CRM Journeys, Orders Dispatch, and Special Commissions tabs render cleanly', (tester) async {
+    final state = AppState();
+    state.cmsCustomers = [
+      Customer(
+        id: 'cust_1',
+        name: 'Ananya Mehta',
+        email: 'ananya@example.com',
+        phone: '9820112233',
+        city: 'Mumbai',
+        state: 'Maharashtra',
+        address: 'Bandra',
+        segment: 'vip',
+        lifetimeValueInr: 5650,
+        ordersCount: 3,
+        healthScore: 95,
+        successOwner: 'Drashti',
+        notes: 'VIP collector',
+        journeyStage: 'advocate',
+        acquisitionChannel: 'Instagram',
+        journeyEvents: [
+          JourneyEvent(
+            stage: 'purchased',
+            eventType: 'order_paid',
+            title: 'Placed Order TP-ORD-1',
+            details: 'Paid ₹3200',
+            timestamp: 1000,
+          ),
+        ],
+        lastContactedAt: 1000,
+      ),
+    ];
+    state.cmsOrders = [
+      OrderRecord(
+        id: 'ord_1',
+        orderNumber: 'TP-ORD-202601',
+        customerName: 'Ananya Mehta',
+        customerEmail: 'ananya@example.com',
+        totalInr: 3200,
+        paymentGateway: 'emulated',
+        paymentStatus: 'paid',
+        gatewayOrderId: 'order_emu_1',
+        gatewayPaymentId: 'pay_emu_1',
+        fulfillmentStatus: 'shipped',
+        dispatchStatus: 'in_transit',
+        courierProvider: 'BlueDart',
+        trackingNumber: 'BD88492011IN',
+        trackingUrl: 'https://www.bluedart.com/tracking?trackNo=BD88492011IN',
+        estimatedDelivery: '2026-12-20',
+        dispatchNotes: 'Fragile',
+        itemsCount: 2,
+      ),
+    ];
+    state.cmsSpecialOrders = [
+      SpecialOrder(
+        id: 'spl_1',
+        referenceNumber: 'TP-BLK-1001',
+        orderType: 'bulk_order',
+        customerName: 'Ananya Mehta',
+        customerEmail: 'ananya@example.com',
+        customerPhone: '9820112233',
+        title: '25 Sangeet Return Gifts',
+        quantity: 25,
+        customSpecs: 'Cobalt & Gold',
+        quotedAmountInr: 4250,
+        advancePaidInr: 2000,
+        targetDate: '2026-12-28',
+        stage: 'crafting',
+        fulfillmentStatus: 'in_production',
+        dispatchStatus: 'pending_dispatch',
+        courierProvider: 'BlueDart',
+        trackingNumber: '',
+        trackingUrl: '',
+        estimatedDelivery: '2026-12-27',
+        notes: 'Approved',
+      ),
+    ];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: BrandTheme.light(),
+        home: Scaffold(body: CRMJourneysTab(state: state, isMobile: false)),
+      ),
+    );
+    expect(find.text('INTEGRATED CRM & USER JOURNEYS'), findsOneWidget);
+    expect(find.textContaining('Placed Order TP-ORD-1'), findsOneWidget);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: BrandTheme.light(),
+        home: Scaffold(body: OrdersDispatchTab(state: state, isMobile: false)),
+      ),
+    );
+    expect(find.textContaining('BlueDart'), findsOneWidget);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: BrandTheme.light(),
+        home: Scaffold(body: SpecialCommissionsTab(state: state, isMobile: false)),
+      ),
+    );
+    expect(find.text('SPECIAL COMMISSIONS & BULK ORDERS'), findsOneWidget);
+    expect(find.textContaining('TP-BLK-1001'), findsOneWidget);
   });
 }
