@@ -250,7 +250,7 @@ void main() {
         home: Scaffold(body: OrdersDispatchTab(state: state, isMobile: false)),
       ),
     );
-    expect(find.textContaining('BlueDart'), findsOneWidget);
+    expect(find.textContaining('BD88492011IN'), findsOneWidget);
 
     await tester.pumpWidget(
       MaterialApp(

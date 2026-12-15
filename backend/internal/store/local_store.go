@@ -847,6 +847,8 @@ func (s *LocalStore) UpdateOrderDispatch(_ context.Context, id string, req model
 			if req.DispatchStatus != "" {
 				o.DispatchStatus = req.DispatchStatus
 			}
+			courierChanged := req.CourierProvider != "" && req.CourierProvider != o.CourierProvider
+			trackingChanged := req.TrackingNumber != "" && req.TrackingNumber != o.TrackingNumber
 			if req.CourierProvider != "" {
 				o.CourierProvider = req.CourierProvider
 			}
@@ -855,7 +857,7 @@ func (s *LocalStore) UpdateOrderDispatch(_ context.Context, id string, req model
 			}
 			if req.TrackingURL != "" {
 				o.TrackingURL = req.TrackingURL
-			} else if o.TrackingURL == "" && o.TrackingNumber != "" {
+			} else if (o.TrackingURL == "" || courierChanged || trackingChanged) && o.TrackingNumber != "" {
 				o.TrackingURL = BuildCourierTrackingURL(o.CourierProvider, o.TrackingNumber)
 			}
 			if req.EstimatedDelivery != "" {
