@@ -94,7 +94,10 @@ Product _sampleProduct() => Product(
     );
 
 void main() {
-  HttpOverrides.global = _TestHttpOverrides();
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() {
+    HttpOverrides.global = _TestHttpOverrides();
+  });
 
   testWidgets('ProductCard renders title, collection, size, and INR price', (tester) async {
     final sample = _sampleProduct();
