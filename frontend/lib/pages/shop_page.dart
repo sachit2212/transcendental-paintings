@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import '../services/whatsapp.dart';
 import '../state/app_state.dart';
 import '../theme/brand_theme.dart';
 import '../widgets/product_card.dart';
 
 class ShopPage extends StatelessWidget {
   final AppState state;
-  const ShopPage({super.key, required this.state});
+  final VoidCallback? onRequestCommission;
+
+  const ShopPage({super.key, required this.state, this.onRequestCommission});
 
   @override
   Widget build(BuildContext context) {
@@ -90,6 +93,11 @@ class ShopPage extends StatelessWidget {
                   }).toList(),
                 ),
               ),
+              const SizedBox(height: 16),
+              _CommissionsAndBulkBanner(
+                isMobile: isMobile,
+                onRequestCommission: onRequestCommission,
+              ),
               const SizedBox(height: 18),
               if (products.isEmpty)
                 DoubleFrameBox(
@@ -137,6 +145,111 @@ class ShopPage extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _CommissionsAndBulkBanner extends StatelessWidget {
+  final bool isMobile;
+  final VoidCallback? onRequestCommission;
+
+  const _CommissionsAndBulkBanner({
+    required this.isMobile,
+    this.onRequestCommission,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final copy = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              color: BrandColors.cobalt,
+              child: const Text(
+                'BESPOKE & BULK STUDIO',
+                style: TextStyle(
+                  fontSize: 10,
+                  letterSpacing: 1.2,
+                  fontWeight: FontWeight.w700,
+                  color: BrandColors.ivory,
+                ),
+              ),
+            ),
+            const Text(
+              'WEDDINGS · DIWALI HAMPERS · CUSTOM WALL ART',
+              style: TextStyle(
+                fontSize: 10.5,
+                letterSpacing: 1.1,
+                fontWeight: FontWeight.w700,
+                color: BrandColors.cobaltMuted,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Special Commissions & Bulk Orders',
+          style: BrandTheme.displaySerif(size: isMobile ? 21 : 26),
+        ),
+        const SizedBox(height: 4),
+        const Text(
+          'Commission custom-sized Lippan mandalas in your interior palette, or order 15–200+ handcrafted Mirror Mosaic return gifts, coasters & T-light hampers starting at ₹130/piece with keepsake packaging.',
+          style: TextStyle(fontSize: 13.5, height: 1.5),
+        ),
+      ],
+    );
+
+    final actions = Wrap(
+      spacing: 10,
+      runSpacing: 8,
+      children: [
+        if (onRequestCommission != null)
+          ElevatedButton.icon(
+            onPressed: onRequestCommission,
+            icon: const Icon(Icons.auto_awesome_outlined, size: 17),
+            label: const Text('Request Quote / Commission'),
+          ),
+        OutlinedButton.icon(
+          onPressed: () => openWhatsAppSupport(
+            message:
+                'Namaste Drashti! I would like to inquire about a Special Commission or Bulk Order from the Art Catalogue.',
+          ),
+          icon: const Icon(Icons.chat, size: 17),
+          label: const Text('WhatsApp Bulk Desk'),
+        ),
+      ],
+    );
+
+    return DoubleFrameBox(
+      backgroundColor: BrandColors.parchmentBox,
+      padding: EdgeInsets.all(isMobile ? 14 : 20),
+      child: LayoutBuilder(
+        builder: (ctx, box) {
+          if (box.maxWidth < 760) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                copy,
+                const SizedBox(height: 12),
+                actions,
+              ],
+            );
+          }
+          return Row(
+            children: [
+              Expanded(child: copy),
+              const SizedBox(width: 24),
+              actions,
+            ],
+          );
+        },
       ),
     );
   }

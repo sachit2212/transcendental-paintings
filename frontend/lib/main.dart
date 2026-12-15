@@ -171,7 +171,10 @@ class _TranscendentalPaintingsAppState extends State<TranscendentalPaintingsApp>
                         showStudioLogin: cmsVisible,
                         onToggleStudioLogin: _toggleStudioLogin,
                       ),
-                      ShopPage(state: _state),
+                      ShopPage(
+                        state: _state,
+                        onRequestCommission: () => _navigate(3),
+                      ),
                       BlogPage(state: _state),
                       SupportPage(state: _state),
                       CMSPage(

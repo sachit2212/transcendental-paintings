@@ -150,12 +150,13 @@ void main() {
       MaterialApp(
         theme: BrandTheme.light(),
         home: Scaffold(
-          body: ShopPage(state: state),
+          body: ShopPage(state: state, onRequestCommission: () {}),
         ),
       ),
     );
     await tester.pumpAndSettle();
     expect(find.text('ART CATALOGUE'), findsOneWidget);
+    expect(find.text('Special Commissions & Bulk Orders'), findsOneWidget);
   });
 
   testWidgets('CRM Journeys, Orders Dispatch, and Special Commissions tabs render cleanly', (tester) async {
