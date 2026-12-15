@@ -6,7 +6,8 @@ import '../theme/brand_theme.dart';
 
 class CMSPage extends StatefulWidget {
   final AppState state;
-  const CMSPage({super.key, required this.state});
+  final VoidCallback? onHideCMS;
+  const CMSPage({super.key, required this.state, this.onHideCMS});
 
   @override
   State<CMSPage> createState() => _CMSPageState();
@@ -98,6 +99,14 @@ class _CMSPageState extends State<CMSPage> with SingleTickerProviderStateMixin {
                       child: const Text('Quick Staging Access (Demo Passcode)'),
                     ),
                   ),
+                  if (widget.onHideCMS != null) ...[
+                    const SizedBox(height: 8),
+                    TextButton.icon(
+                      onPressed: widget.onHideCMS,
+                      icon: const Icon(Icons.visibility_off_outlined, size: 15),
+                      label: const Text('Hide Studio Login'),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -132,6 +141,12 @@ class _CMSPageState extends State<CMSPage> with SingleTickerProviderStateMixin {
                 onPressed: widget.state.refreshCMSData,
                 icon: const Icon(Icons.refresh, color: BrandColors.cobalt),
               ),
+              if (widget.onHideCMS != null)
+                IconButton(
+                  tooltip: 'Lock & Hide Studio Login',
+                  onPressed: widget.onHideCMS,
+                  icon: const Icon(Icons.visibility_off_outlined, color: BrandColors.cobaltMuted),
+                ),
             ],
           ),
         ),

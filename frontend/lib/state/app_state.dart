@@ -117,6 +117,16 @@ class AppState extends ChangeNotifier {
     await refreshCMSData();
   }
 
+  void logoutCMS() {
+    api.cmsToken = '';
+    cmsProducts = [];
+    cmsCustomers = [];
+    cmsTickets = [];
+    cmsOrders = [];
+    cmsBlogs = [];
+    notifyListeners();
+  }
+
   Future<void> refreshCMSData() async {
     if (!cmsAuthenticated) return;
     final res = await Future.wait([

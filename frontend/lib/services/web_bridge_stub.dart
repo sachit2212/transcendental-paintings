@@ -12,3 +12,7 @@ Future<Map<String, String>?> launchRazorpayWeb({
   required String customerPhone,
 }) async =>
     null;
+
+void openExternalUrl(String url) {}
+
+String currentBrowserHref() => '';

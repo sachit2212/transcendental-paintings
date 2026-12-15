@@ -78,3 +78,9 @@ Future<Map<String, String>?> launchRazorpayWeb({
   instance.callMethod('open');
   return completer.future;
 }
+
+void openExternalUrl(String url) {
+  html.window.open(url, '_blank');
+}
+
+String currentBrowserHref() => html.window.location.href;

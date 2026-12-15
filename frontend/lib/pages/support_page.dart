@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/models.dart';
+import '../services/whatsapp.dart';
 import '../state/app_state.dart';
 import '../theme/brand_theme.dart';
 
@@ -109,6 +110,40 @@ class _SupportPageState extends State<SupportPage> {
                         const Text(
                           'Request bespoke colours & sizes, wedding/Diwali bulk hampers, order tracking, or care guidance directly from Drashti\'s studio team.',
                           style: TextStyle(color: BrandColors.cobaltMuted),
+                        ),
+                        const SizedBox(height: 14),
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: BrandColors.parchmentBox,
+                            border: Border.all(color: BrandColors.cobalt),
+                          ),
+                          child: Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 12,
+                            runSpacing: 10,
+                            children: [
+                              const Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('Need instant help or custom colours?',
+                                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
+                                  Text('WhatsApp Support: +91 9930643066',
+                                      style: TextStyle(fontSize: 13, color: BrandColors.cobaltMuted)),
+                                ],
+                              ),
+                              ElevatedButton.icon(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFF25D366),
+                                  foregroundColor: Colors.white,
+                                ),
+                                onPressed: () => openWhatsAppSupport(),
+                                icon: const Icon(Icons.chat, size: 18),
+                                label: const Text('Chat on WhatsApp'),
+                              ),
+                            ],
+                          ),
                         ),
                         const SizedBox(height: 18),
                         if (narrow) ...[

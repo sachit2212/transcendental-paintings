@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/models.dart';
+import '../services/whatsapp.dart';
 import '../theme/brand_theme.dart';
 
 class ProductCard extends StatelessWidget {
@@ -247,15 +248,29 @@ void showProductDetailDialog(BuildContext context, Product product, VoidCallback
                           ],
                         ],
                       ),
-                      ElevatedButton.icon(
-                        onPressed: product.stock > 0
-                            ? () {
-                                onAdd();
-                                Navigator.of(ctx).pop();
-                              }
-                            : null,
-                        icon: const Icon(Icons.shopping_bag_outlined, size: 18),
-                        label: const Text('Add to Bag'),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 8,
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: () => openWhatsAppSupport(
+                              message:
+                                  'Namaste Drashti! I am interested in "${product.title}" (SKU: ${product.sku}, ₹${product.priceInr.toStringAsFixed(0)}).',
+                            ),
+                            icon: const Icon(Icons.chat, size: 17),
+                            label: const Text('WhatsApp'),
+                          ),
+                          ElevatedButton.icon(
+                            onPressed: product.stock > 0
+                                ? () {
+                                    onAdd();
+                                    Navigator.of(ctx).pop();
+                                  }
+                                : null,
+                            icon: const Icon(Icons.shopping_bag_outlined, size: 18),
+                            label: const Text('Add to Bag'),
+                          ),
+                        ],
                       ),
                     ],
                   ),

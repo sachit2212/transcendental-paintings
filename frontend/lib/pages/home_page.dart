@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/whatsapp.dart';
 import '../state/app_state.dart';
 import '../theme/brand_theme.dart';
 import '../widgets/product_card.dart';
@@ -6,11 +7,15 @@ import '../widgets/product_card.dart';
 class HomePage extends StatelessWidget {
   final AppState state;
   final void Function(int tabIndex, {String? collection}) onNavigate;
+  final bool showStudioLogin;
+  final VoidCallback? onToggleStudioLogin;
 
   const HomePage({
     super.key,
     required this.state,
     required this.onNavigate,
+    this.showStudioLogin = false,
+    this.onToggleStudioLogin,
   });
 
   @override
@@ -206,11 +211,33 @@ class HomePage extends StatelessWidget {
                   children: [
                     Text('Made by Drashti', style: BrandTheme.scriptSignature(size: 25)),
                     const SizedBox(height: 6),
-                    const Text(
-                      '📞 +91 9930643066  ·  Instagram: @transcendental_paintings',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 12.5, color: BrandColors.cobaltMuted),
+                    InkWell(
+                      onTap: () => openWhatsAppSupport(),
+                      child: const Text(
+                        '💬 WhatsApp Support: +91 9930643066  ·  Instagram: @transcendental_paintings',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: BrandColors.cobalt,
+                          decoration: TextDecoration.underline,
+                        ),
+                      ),
                     ),
+                    if (onToggleStudioLogin != null) ...[
+                      const SizedBox(height: 8),
+                      TextButton.icon(
+                        onPressed: onToggleStudioLogin,
+                        icon: Icon(
+                          showStudioLogin ? Icons.visibility_off_outlined : Icons.lock_outline,
+                          size: 14,
+                          color: BrandColors.cobaltMuted,
+                        ),
+                        label: Text(
+                          showStudioLogin ? 'Hide Studio Login' : 'Studio Login',
+                          style: const TextStyle(fontSize: 11.5, color: BrandColors.cobaltMuted),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
