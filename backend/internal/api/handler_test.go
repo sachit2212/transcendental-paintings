@@ -239,6 +239,21 @@ func TestCRMJourneysDispatchAndSpecialOrders(t *testing.T) {
 	if splPatch.Code != http.StatusOK || !strings.Contains(splPatch.Body.String(), "BD44556677IN") {
 		t.Fatalf("expected updated special order dispatch, got %d: %s", splPatch.Code, splPatch.Body.String())
 	}
+
+	// 5. Infinity Blip status & 0-Qx preview brief
+	ibStatus := doReq(t, h, http.MethodGet, "/api/cms/infinity-blip/status", nil, "test-cms-pass")
+	if ibStatus.Code != http.StatusOK || !strings.Contains(ibStatus.Body.String(), "mcp.infinityblip.com") {
+		t.Fatalf("expected infinity-blip status 200, got %d: %s", ibStatus.Code, ibStatus.Body.String())
+	}
+	ibBrief := doReq(t, h, http.MethodPost, "/api/cms/infinity-blip/brief", map[string]any{
+		"goal":      "Draft an SEO article on Diwali Jarokha styling",
+		"role":      "seo_strategist",
+		"crazy":     "A",
+		"confirmQx": 0,
+	}, "test-cms-pass")
+	if ibBrief.Code != http.StatusOK || !strings.Contains(ibBrief.Body.String(), "Transcendental Paintings") {
+		t.Fatalf("expected infinity-blip preview brief, got %d: %s", ibBrief.Code, ibBrief.Body.String())
+	}
 }
 
 func TestSEOAndAEOEndpoints(t *testing.T) {

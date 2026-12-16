@@ -9,6 +9,7 @@ import 'package:transcendental_paintings_web/pages/home_page.dart';
 import 'package:transcendental_paintings_web/pages/shop_page.dart';
 import 'package:transcendental_paintings_web/state/app_state.dart';
 import 'package:transcendental_paintings_web/theme/brand_theme.dart';
+import 'package:transcendental_paintings_web/widgets/mandala_backdrop.dart';
 import 'package:transcendental_paintings_web/widgets/product_card.dart';
 
 final _transparentPng = base64Decode(
@@ -139,12 +140,16 @@ void main() {
       MaterialApp(
         theme: BrandTheme.light(),
         home: Scaffold(
-          body: HomePage(state: state, onNavigate: (_, {collection}) {}),
+          body: MandalaPageBackdrop(
+            child: HomePage(state: state, onNavigate: (_, {collection}) {}),
+          ),
         ),
       ),
     );
     await tester.pumpAndSettle();
     expect(find.text('TRANSCENDENTAL'), findsOneWidget);
+    expect(find.byType(MandalaPageBackdrop), findsOneWidget);
+    expect(find.byType(MandalaBannerBackdrop), findsOneWidget);
 
     await tester.pumpWidget(
       MaterialApp(

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
 class BrandColors {
-  static const Color ivory = Color(0xFFF8F6F0);
-  static const Color surface = Color(0xFFFFFDF8);
-  static const Color parchmentBox = Color(0xFFF3EEDB);
+  static const Color ivory = Color(0xFFFCFBFA);
+  static const Color surface = Color(0xFFFFFFFF);
+  static const Color parchmentBox = Color(0xFFF6F3EB);
   static const Color cobalt = Color(0xFF123985);
   static const Color cobaltDark = Color(0xFF0B2760);
   static const Color cobaltMuted = Color(0xFF47649E);
@@ -140,14 +140,14 @@ class DoubleFrameBox extends StatelessWidget {
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(20),
-    this.backgroundColor = BrandColors.ivory,
+    this.backgroundColor = BrandColors.surface,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: backgroundColor,
+        color: backgroundColor.withOpacity(0.88),
         border: Border.all(color: BrandColors.cobalt, width: 1.5),
       ),
       padding: const EdgeInsets.all(4),

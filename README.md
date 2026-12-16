@@ -25,4 +25,7 @@ Contact: `+91 9930643066` · Instagram: `@transcendental_paintings`
   npx convex run seed:seedAll
   ```
 - **Railway Staging**:
-  Deploy using `Dockerfile` + `railway.toml` and set `CONVEX_URL`, `CMS_ADMIN_PASSWORD`, and optional `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET`.
+  Deploy using `Dockerfile` + `railway.toml` and set `CONVEX_URL`, `CMS_ADMIN_PASSWORD`, `INFINITY_BLIP_MCP_URL`, and optional `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET`.
+- **Infinity Blip MCP Setup**:
+  1. Copy `.mcp.json` / `.env.example` and set `INFINITY_BLIP_MCP_URL=https://mcp.infinityblip.com/l/{your-slug}/mcp` (get your personal connector URL from https://mcp.infinityblip.com/members).
+  2. In Studio CMS → **Blogs** → **Infinity Blip Brief Studio**, preview 0-Qx briefs or run live Edge/Mesh briefs using your prepaid Qx ledger (`get_usage_info` and `list_prompt_atoms` are always 0 Qx).

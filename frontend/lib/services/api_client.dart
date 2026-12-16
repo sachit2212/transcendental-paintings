@@ -311,4 +311,28 @@ class ApiClient {
     );
     return BlogPost.fromJson(_decode(r));
   }
+
+  Future<Map<String, dynamic>> cmsInfinityBlipStatus() async {
+    final r = await http.get(_uri('/api/cms/infinity-blip/status'), headers: _headers(auth: true));
+    return Map<String, dynamic>.from(_decode(r));
+  }
+
+  Future<Map<String, dynamic>> cmsInfinityBlipBrief({
+    required String goal,
+    required String role,
+    String crazy = 'A',
+    int confirmQx = 0,
+  }) async {
+    final r = await http.post(
+      _uri('/api/cms/infinity-blip/brief'),
+      headers: _headers(auth: true),
+      body: jsonEncode({
+        'goal': goal,
+        'role': role,
+        'crazy': crazy,
+        'confirmQx': confirmQx,
+      }),
+    );
+    return Map<String, dynamic>.from(_decode(r));
+  }
 }

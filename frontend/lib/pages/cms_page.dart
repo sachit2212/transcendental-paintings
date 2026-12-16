@@ -564,10 +564,21 @@ class _CMSPageState extends State<CMSPage> with SingleTickerProviderStateMixin {
                 runSpacing: 8,
                 children: [
                   Text('SEO & AEO BLOG MANAGER', style: BrandTheme.displaySerif(size: isMobile ? 20 : 24)),
-                  ElevatedButton.icon(
-                    onPressed: _openBlogCreator,
-                    icon: const Icon(Icons.post_add),
-                    label: const Text('New SEO/AEO Article'),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: _openInfinityBlipStudio,
+                        icon: const Icon(Icons.auto_awesome, size: 17),
+                        label: const Text('Infinity Blip Brief Studio'),
+                      ),
+                      ElevatedButton.icon(
+                        onPressed: _openBlogCreator,
+                        icon: const Icon(Icons.post_add),
+                        label: const Text('New SEO/AEO Article'),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -684,6 +695,143 @@ class _CMSPageState extends State<CMSPage> with SingleTickerProviderStateMixin {
                   ],
                 ),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openInfinityBlipStudio() async {
+    Map<String, dynamic>? status;
+    try {
+      status = await widget.state.api.cmsInfinityBlipStatus();
+    } catch (_) {}
+
+    final goalCtrl = TextEditingController(
+      text: 'Create an SEO & AEO campaign brief for handcrafted Lippan Art Diwali gifting',
+    );
+    String role = 'brand_art_director';
+    String crazy = 'A';
+    String resultText = '';
+    bool busy = false;
+    final configured = status?['configured'] == true;
+    final isMobile = MediaQuery.of(context).size.width < 600;
+
+    if (!mounted) return;
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => Dialog(
+          backgroundColor: BrandColors.ivory,
+          insetPadding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 40, vertical: 20),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: SingleChildScrollView(
+              padding: EdgeInsets.all(isMobile ? 16 : 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('∞ INFINITY BLIP STUDIO', style: BrandTheme.displaySerif(size: isMobile ? 20 : 24)),
+                  const SizedBox(height: 6),
+                  Text(
+                    configured
+                        ? 'Connector: LIVE (${status?['connectorStatus']})'
+                        : 'Preview Mode (0 Qx) · Add INFINITY_BLIP_MCP_URL in Railway/env to enable live Qx brief runs.',
+                    style: const TextStyle(fontSize: 12.5, color: BrandColors.cobaltMuted),
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    value: role,
+                    decoration: const InputDecoration(labelText: 'Prompt Atom Role'),
+                    items: const [
+                      DropdownMenuItem(value: 'brand_art_director', child: Text('Brand Art Director')),
+                      DropdownMenuItem(value: 'visual_director', child: Text('Visual Director')),
+                      DropdownMenuItem(value: 'seo_strategist', child: Text('SEO & AEO Strategist')),
+                      DropdownMenuItem(value: 'customer_concierge', child: Text('Customer Success Concierge')),
+                    ],
+                    onChanged: (v) => setLocal(() => role = v ?? role),
+                  ),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<String>(
+                    value: crazy,
+                    decoration: const InputDecoration(labelText: 'Reasoning Dial (A=1 Qx, B-Z=2 Qx when live)'),
+                    items: const [
+                      DropdownMenuItem(value: 'A', child: Text('A — Usual Studio Role')),
+                      DropdownMenuItem(value: 'K', child: Text('K — Flow-Shift Creative')),
+                      DropdownMenuItem(value: 'M', child: Text('M — Open Synthesis')),
+                      DropdownMenuItem(value: 'Z', child: Text('Z — Unconventional')),
+                    ],
+                    onChanged: (v) => setLocal(() => crazy = v ?? crazy),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: goalCtrl,
+                    maxLines: 2,
+                    decoration: const InputDecoration(labelText: 'Goal / Campaign Prompt'),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton(
+                        onPressed: busy
+                            ? null
+                            : () async {
+                                setLocal(() => busy = true);
+                                try {
+                                  final res = await widget.state.api.cmsInfinityBlipBrief(
+                                    goal: goalCtrl.text.trim(),
+                                    role: role,
+                                    crazy: crazy,
+                                    confirmQx: 0,
+                                  );
+                                  setLocal(() => resultText = (res['briefText'] ?? '').toString());
+                                } finally {
+                                  setLocal(() => busy = false);
+                                }
+                              },
+                        child: Text(busy ? 'Generating...' : 'Preview Studio Brief (0 Qx)'),
+                      ),
+                      if (configured)
+                        ElevatedButton(
+                          onPressed: busy
+                              ? null
+                              : () async {
+                                  setLocal(() => busy = true);
+                                  try {
+                                    final qx = crazy == 'A' ? 1 : 2;
+                                    final res = await widget.state.api.cmsInfinityBlipBrief(
+                                      goal: goalCtrl.text.trim(),
+                                      role: role,
+                                      crazy: crazy,
+                                      confirmQx: qx,
+                                    );
+                                    setLocal(() => resultText = (res['briefText'] ?? '').toString());
+                                  } finally {
+                                    setLocal(() => busy = false);
+                                  }
+                                },
+                          child: Text('Run Live Infinity Blip (${crazy == 'A' ? 1 : 2} Qx)'),
+                        ),
+                    ],
+                  ),
+                  if (resultText.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      color: BrandColors.parchmentBox,
+                      child: SelectableText(resultText, style: const TextStyle(fontSize: 12.5, height: 1.5)),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Close')),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

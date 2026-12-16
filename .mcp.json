@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "infinity-blip": {
+      "type": "http",
+      "url": "${INFINITY_BLIP_MCP_URL}"
+    }
+  }
+}

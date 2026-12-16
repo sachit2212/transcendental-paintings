@@ -9,6 +9,7 @@ import 'services/web_bridge.dart';
 import 'services/whatsapp.dart';
 import 'state/app_state.dart';
 import 'theme/brand_theme.dart';
+import 'widgets/mandala_backdrop.dart';
 
 void main() {
   runApp(const TranscendentalPaintingsApp());
@@ -151,40 +152,42 @@ class _TranscendentalPaintingsAppState extends State<TranscendentalPaintingsApp>
                 ),
               ],
             ),
-            body: Column(
-              children: [
-                if (_state.error != null)
-                  Container(
-                    width: double.infinity,
-                    color: BrandColors.parchmentBox,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    child: Text('Staging API notice: ${_state.error}',
-                        style: const TextStyle(color: BrandColors.danger, fontSize: 12)),
+            body: MandalaPageBackdrop(
+              child: Column(
+                children: [
+                  if (_state.error != null)
+                    Container(
+                      width: double.infinity,
+                      color: BrandColors.parchmentBox,
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      child: Text('Staging API notice: ${_state.error}',
+                          style: const TextStyle(color: BrandColors.danger, fontSize: 12)),
+                    ),
+                  Expanded(
+                    child: IndexedStack(
+                      index: activeTab,
+                      children: [
+                        HomePage(
+                          state: _state,
+                          onNavigate: _navigate,
+                          showStudioLogin: cmsVisible,
+                          onToggleStudioLogin: _toggleStudioLogin,
+                        ),
+                        ShopPage(
+                          state: _state,
+                          onRequestCommission: () => _navigate(3),
+                        ),
+                        BlogPage(state: _state),
+                        SupportPage(state: _state),
+                        CMSPage(
+                          state: _state,
+                          onHideCMS: _hideAndLogoutCMS,
+                        ),
+                      ],
+                    ),
                   ),
-                Expanded(
-                  child: IndexedStack(
-                    index: activeTab,
-                    children: [
-                      HomePage(
-                        state: _state,
-                        onNavigate: _navigate,
-                        showStudioLogin: cmsVisible,
-                        onToggleStudioLogin: _toggleStudioLogin,
-                      ),
-                      ShopPage(
-                        state: _state,
-                        onRequestCommission: () => _navigate(3),
-                      ),
-                      BlogPage(state: _state),
-                      SupportPage(state: _state),
-                      CMSPage(
-                        state: _state,
-                        onHideCMS: _hideAndLogoutCMS,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
             floatingActionButton: isCompact
                 ? FloatingActionButton(

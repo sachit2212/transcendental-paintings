@@ -104,6 +104,10 @@ func (s *Server) Router() http.Handler {
 	mux.HandleFunc("POST /api/cms/blogs", s.requireCMS(s.handleCMSUpsertBlog))
 	mux.HandleFunc("PATCH /api/cms/blogs/{id}/publish", s.requireCMS(s.handleCMSToggleBlogPublish))
 
+	// Infinity Blip MCP Studio Bridge
+	mux.HandleFunc("GET /api/cms/infinity-blip/status", s.requireCMS(s.handleInfinityBlipStatus))
+	mux.HandleFunc("POST /api/cms/infinity-blip/brief", s.requireCMS(s.handleInfinityBlipBrief))
+
 	// SEO & AEO Endpoints
 	mux.HandleFunc("GET /robots.txt", s.SEO.HandleRobots)
 	mux.HandleFunc("GET /sitemap.xml", s.SEO.HandleSitemap)

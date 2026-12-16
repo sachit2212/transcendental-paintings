@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/whatsapp.dart';
 import '../state/app_state.dart';
 import '../theme/brand_theme.dart';
+import '../widgets/mandala_backdrop.dart';
 import '../widgets/product_card.dart';
 
 class ShopPage extends StatelessWidget {
@@ -228,28 +229,37 @@ class _CommissionsAndBulkBanner extends StatelessWidget {
     );
 
     return DoubleFrameBox(
-      backgroundColor: BrandColors.parchmentBox,
-      padding: EdgeInsets.all(isMobile ? 14 : 20),
-      child: LayoutBuilder(
-        builder: (ctx, box) {
-          if (box.maxWidth < 760) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                copy,
-                const SizedBox(height: 12),
-                actions,
-              ],
-            );
-          }
-          return Row(
-            children: [
-              Expanded(child: copy),
-              const SizedBox(width: 24),
-              actions,
-            ],
-          );
-        },
+      backgroundColor: Colors.white.withOpacity(0.90),
+      padding: EdgeInsets.zero,
+      child: MandalaBannerBackdrop(
+        doubleLeftRosette: true,
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: isMobile ? 16 : 26,
+            vertical: isMobile ? 16 : 22,
+          ),
+          child: LayoutBuilder(
+            builder: (ctx, box) {
+              if (box.maxWidth < 700) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    copy,
+                    const SizedBox(height: 12),
+                    actions,
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(child: copy),
+                  const SizedBox(width: 24),
+                  actions,
+                ],
+              );
+            },
+          ),
+        ),
       ),
     );
   }

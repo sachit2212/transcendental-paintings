@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/whatsapp.dart';
 import '../state/app_state.dart';
 import '../theme/brand_theme.dart';
+import '../widgets/mandala_backdrop.dart';
 import '../widgets/product_card.dart';
 
 class HomePage extends StatelessWidget {
@@ -34,44 +35,51 @@ class HomePage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Cover Frame matching PPT Slide 1
+              // Cover Frame matching PPT Slide 1 + Translucent Reference Mandala Backdrop
               DoubleFrameBox(
-                padding: EdgeInsets.symmetric(
-                  horizontal: isWide ? 48 : (isMobile ? 14 : 24),
-                  vertical: isWide ? 42 : (isMobile ? 20 : 28),
+                padding: EdgeInsets.zero,
+                backgroundColor: Colors.white.withOpacity(0.90),
+                child: MandalaBannerBackdrop(
+                  doubleLeftRosette: true,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: isWide ? 48 : (isMobile ? 16 : 24),
+                      vertical: isWide ? 42 : (isMobile ? 22 : 28),
+                    ),
+                    child: isWide
+                        ? Row(
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(180),
+                                child: Image.network(
+                                  '/assets/catalog/brand-mandala-cover.jpg',
+                                  width: 265,
+                                  height: 265,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => const Icon(Icons.flare, size: 140, color: BrandColors.cobalt),
+                                ),
+                              ),
+                              const SizedBox(width: 44),
+                              Expanded(child: _heroTextColumn(isMobile: false)),
+                            ],
+                          )
+                        : Column(
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(120),
+                                child: Image.network(
+                                  '/assets/catalog/brand-mandala-cover.jpg',
+                                  width: isMobile ? 150 : 190,
+                                  height: isMobile ? 150 : 190,
+                                  fit: BoxFit.cover,
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              _heroTextColumn(isMobile: isMobile),
+                            ],
+                          ),
+                  ),
                 ),
-                child: isWide
-                    ? Row(
-                        children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(180),
-                            child: Image.network(
-                              '/assets/catalog/brand-mandala-cover.jpg',
-                              width: 280,
-                              height: 280,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => const Icon(Icons.flare, size: 140, color: BrandColors.cobalt),
-                            ),
-                          ),
-                          const SizedBox(width: 48),
-                          Expanded(child: _heroTextColumn(isMobile: false)),
-                        ],
-                      )
-                    : Column(
-                        children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(120),
-                            child: Image.network(
-                              '/assets/catalog/brand-mandala-cover.jpg',
-                              width: isMobile ? 155 : 195,
-                              height: isMobile ? 155 : 195,
-                              fit: BoxFit.cover,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          _heroTextColumn(isMobile: isMobile),
-                        ],
-                      ),
               ),
               SizedBox(height: isMobile ? 24 : 36),
 
