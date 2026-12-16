@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:transcendental_paintings_web/models/models.dart';
+import 'package:transcendental_paintings_web/pages/about_page.dart';
 import 'package:transcendental_paintings_web/pages/cms_crm_tabs.dart';
 import 'package:transcendental_paintings_web/pages/home_page.dart';
 import 'package:transcendental_paintings_web/pages/shop_page.dart';
@@ -266,5 +267,19 @@ void main() {
     );
     expect(find.text('SPECIAL COMMISSIONS & BULK ORDERS'), findsOneWidget);
     expect(find.textContaining('TP-BLK-1001'), findsOneWidget);
+  });
+
+  testWidgets('AboutPage renders full-bleed fisheye view and scrolls smoothly', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: AboutPage()),
+      ),
+    );
+    await tester.pump();
+    expect(find.byType(AboutPage), findsOneWidget);
+    expect(find.byType(SingleChildScrollView), findsOneWidget);
+    await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -350));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
   });
 }

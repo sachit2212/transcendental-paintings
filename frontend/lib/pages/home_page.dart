@@ -205,7 +205,7 @@ class HomePage extends StatelessWidget {
                           child: const Text('Read Art & Styling Journal'),
                         ),
                         OutlinedButton(
-                          onPressed: () => onNavigate(3),
+                          onPressed: () => onNavigate(4),
                           child: const Text('Request Custom Commission'),
                         ),
                       ],
