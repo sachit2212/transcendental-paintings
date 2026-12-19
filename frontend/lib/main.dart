@@ -85,58 +85,14 @@ class _TranscendentalPaintingsAppState extends State<TranscendentalPaintingsApp>
           final isCompact = width < 480;
           final cmsVisible = _showStudioLogin || _state.cmsAuthenticated;
           final activeTab = (!cmsVisible && _tab == _cmsTab) ? 0 : _tab;
-          final isAbout = activeTab == _aboutTab;
-
-          final content = Column(
-            children: [
-              if (_state.error != null && !isAbout)
-                Container(
-                  width: double.infinity,
-                  color: BrandColors.parchmentBox,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  child: Text('Staging API notice: ${_state.error}',
-                      style: const TextStyle(color: BrandColors.danger, fontSize: 12)),
-                ),
-              Expanded(
-                child: IndexedStack(
-                  index: activeTab,
-                  children: [
-                    HomePage(
-                      state: _state,
-                      onNavigate: _navigate,
-                      showStudioLogin: cmsVisible,
-                      onToggleStudioLogin: _toggleStudioLogin,
-                    ),
-                    ShopPage(
-                      state: _state,
-                      onRequestCommission: () => _navigate(_supportTab),
-                    ),
-                    BlogPage(state: _state),
-                    const AboutPage(),
-                    SupportPage(state: _state),
-                    CMSPage(
-                      state: _state,
-                      onHideCMS: _hideAndLogoutCMS,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          );
 
           return Scaffold(
-            backgroundColor: isAbout ? Colors.black : BrandColors.ivory,
             appBar: AppBar(
-              backgroundColor: isAbout ? Colors.black : BrandColors.ivory,
-              foregroundColor: isAbout ? Colors.white : BrandColors.cobalt,
               toolbarHeight: isCompact ? 64 : 74,
               titleSpacing: isCompact ? 10 : 16,
               bottom: PreferredSize(
                 preferredSize: const Size.fromHeight(2),
-                child: Container(
-                  height: 1.5,
-                  color: isAbout ? Colors.white24 : BrandColors.cobalt,
-                ),
+                child: Container(height: 1.5, color: BrandColors.cobalt),
               ),
               title: InkWell(
                 onTap: () => _navigate(0),
@@ -150,10 +106,7 @@ class _TranscendentalPaintingsAppState extends State<TranscendentalPaintingsApp>
                         width: isCompact ? 34 : 44,
                         height: isCompact ? 34 : 44,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Icon(
-                          Icons.spa_outlined,
-                          color: isAbout ? Colors.white : BrandColors.cobalt,
-                        ),
+                        errorBuilder: (_, __, ___) => const Icon(Icons.spa_outlined, color: BrandColors.cobalt),
                       ),
                     ),
                     SizedBox(width: isCompact ? 8 : 12),
@@ -166,21 +119,14 @@ class _TranscendentalPaintingsAppState extends State<TranscendentalPaintingsApp>
                             'TRANSCENDENTAL PAINTINGS',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: BrandTheme.displaySerif(
-                              size: isWide ? 22 : (isCompact ? 13.5 : 16),
-                              color: isAbout ? Colors.white : BrandColors.cobalt,
-                            ),
+                            style: BrandTheme.displaySerif(size: isWide ? 22 : (isCompact ? 13.5 : 16)),
                           ),
                           if (!isCompact)
-                            Text(
+                            const Text(
                               'LIPPAN ART · MIRROR MOSAIC · DOT ART',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 10,
-                                letterSpacing: 1.6,
-                                color: isAbout ? Colors.white60 : BrandColors.cobaltMuted,
-                              ),
+                              style: TextStyle(fontSize: 10, letterSpacing: 1.6, color: BrandColors.cobaltMuted),
                             ),
                         ],
                       ),
@@ -190,134 +136,136 @@ class _TranscendentalPaintingsAppState extends State<TranscendentalPaintingsApp>
               ),
               actions: [
                 if (isWide) ...[
-                  _navBtn('Home', 0, activeTab, isAbout),
-                  _navBtn('Shop', 1, activeTab, isAbout),
-                  _navBtn('Journal', 2, activeTab, isAbout),
-                  _navBtn('About', _aboutTab, activeTab, isAbout),
-                  _navBtn('Support', _supportTab, activeTab, isAbout),
-                  if (cmsVisible) _navBtn('Studio Login', _cmsTab, activeTab, isAbout),
+                  _navBtn('Home', 0, activeTab),
+                  _navBtn('Shop', 1, activeTab),
+                  _navBtn('Journal', 2, activeTab),
+                  _navBtn('About', _aboutTab, activeTab),
+                  _navBtn('Support', _supportTab, activeTab),
+                  if (cmsVisible) _navBtn('Studio Login', _cmsTab, activeTab),
                   const SizedBox(width: 8),
                 ],
-                if (!isAbout)
-                  Padding(
-                    padding: EdgeInsets.only(right: isCompact ? 8 : 14),
-                    child: ElevatedButton.icon(
-                      onPressed: () => openCartCheckoutModal(context, _state),
-                      style: ElevatedButton.styleFrom(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: isCompact ? 10 : 16,
-                          vertical: isCompact ? 8 : 12,
-                        ),
+                Padding(
+                  padding: EdgeInsets.only(right: isCompact ? 8 : 14),
+                  child: ElevatedButton.icon(
+                    onPressed: () => openCartCheckoutModal(context, _state),
+                    style: ElevatedButton.styleFrom(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isCompact ? 10 : 16,
+                        vertical: isCompact ? 8 : 12,
                       ),
-                      icon: const Icon(Icons.shopping_bag_outlined, size: 17),
-                      label: Text(isCompact ? '(${_state.cartCount})' : 'Bag (${_state.cartCount})'),
                     ),
+                    icon: const Icon(Icons.shopping_bag_outlined, size: 17),
+                    label: Text(isCompact ? '(${_state.cartCount})' : 'Bag (${_state.cartCount})'),
                   ),
+                ),
               ],
             ),
-            body: isAbout ? content : MandalaPageBackdrop(child: content),
-            floatingActionButton: isAbout
-                ? null
-                : (isCompact
-                    ? FloatingActionButton(
-                        tooltip: 'WhatsApp Support ($studioWhatsAppDisplay)',
-                        backgroundColor: const Color(0xFF25D366),
-                        foregroundColor: Colors.white,
-                        onPressed: () => openWhatsAppSupport(),
-                        child: const Icon(Icons.chat),
-                      )
-                    : FloatingActionButton.extended(
-                        tooltip: 'WhatsApp Support ($studioWhatsAppDisplay)',
-                        backgroundColor: const Color(0xFF25D366),
-                        foregroundColor: Colors.white,
-                        onPressed: () => openWhatsAppSupport(),
-                        icon: const Icon(Icons.chat),
-                        label: const Text('WhatsApp Support', style: TextStyle(fontWeight: FontWeight.w700)),
-                      )),
-            bottomNavigationBar: isWide
-                ? (isAbout
-                    ? null
-                    : Container(
-                        color: BrandColors.parchmentBox,
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Flexible(
-                              child: InkWell(
-                                onTap: () => openWhatsAppSupport(),
-                                child: const Text(
-                                  'TRANSCENDENTAL PAINTINGS · Made by Drashti · WhatsApp $studioWhatsAppDisplay · @transcendental_paintings',
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(fontSize: 12),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            TextButton.icon(
-                              onPressed: _toggleStudioLogin,
-                              style: TextButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                minimumSize: Size.zero,
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              ),
-                              icon: Icon(
-                                cmsVisible ? Icons.visibility_off_outlined : Icons.lock_outline,
-                                size: 14,
-                                color: BrandColors.cobaltMuted,
-                              ),
-                              label: Text(
-                                cmsVisible ? 'Hide Studio Login' : 'Studio Login',
-                                style: const TextStyle(fontSize: 11.5, color: BrandColors.cobaltMuted),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ))
-                : NavigationBarTheme(
-                    data: NavigationBarThemeData(
-                      labelTextStyle: WidgetStateProperty.all(
-                        TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          color: isAbout ? Colors.white : BrandColors.cobaltDark,
-                        ),
-                      ),
+            body: MandalaPageBackdrop(
+              child: Column(
+                children: [
+                  if (_state.error != null)
+                    Container(
+                      width: double.infinity,
+                      color: BrandColors.parchmentBox,
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      child: Text('Staging API notice: ${_state.error}',
+                          style: const TextStyle(color: BrandColors.danger, fontSize: 12)),
                     ),
-                    child: NavigationBar(
-                      selectedIndex: activeTab,
-                      onDestinationSelected: (i) => _navigate(i),
-                      backgroundColor: isAbout ? const Color(0xFF111111) : BrandColors.parchmentBox,
-                      indicatorColor: isAbout ? Colors.white24 : null,
-                      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-                      destinations: [
-                        NavigationDestination(
-                          icon: Icon(Icons.home_outlined, color: isAbout ? Colors.white70 : null),
-                          label: 'Home',
+                  Expanded(
+                    child: IndexedStack(
+                      index: activeTab,
+                      children: [
+                        HomePage(
+                          state: _state,
+                          onNavigate: _navigate,
+                          showStudioLogin: cmsVisible,
+                          onToggleStudioLogin: _toggleStudioLogin,
                         ),
-                        NavigationDestination(
-                          icon: Icon(Icons.storefront_outlined, color: isAbout ? Colors.white70 : null),
-                          label: 'Shop',
+                        ShopPage(
+                          state: _state,
+                          onRequestCommission: () => _navigate(_supportTab),
                         ),
-                        NavigationDestination(
-                          icon: Icon(Icons.menu_book_outlined, color: isAbout ? Colors.white70 : null),
-                          label: 'Journal',
+                        BlogPage(state: _state),
+                        AboutPage(onNavigate: _navigate),
+                        SupportPage(state: _state),
+                        CMSPage(
+                          state: _state,
+                          onHideCMS: _hideAndLogoutCMS,
                         ),
-                        NavigationDestination(
-                          icon: Icon(Icons.lens_blur_outlined, color: isAbout ? Colors.white : null),
-                          label: 'About',
-                        ),
-                        NavigationDestination(
-                          icon: Icon(Icons.support_agent_outlined, color: isAbout ? Colors.white70 : null),
-                          label: 'Support',
-                        ),
-                        if (cmsVisible)
-                          NavigationDestination(
-                            icon: Icon(Icons.dashboard_customize_outlined, color: isAbout ? Colors.white70 : null),
-                            label: 'CMS',
-                          ),
                       ],
                     ),
+                  ),
+                ],
+              ),
+            ),
+            floatingActionButton: isCompact
+                ? FloatingActionButton(
+                    tooltip: 'WhatsApp Support ($studioWhatsAppDisplay)',
+                    backgroundColor: const Color(0xFF25D366),
+                    foregroundColor: Colors.white,
+                    onPressed: () => openWhatsAppSupport(),
+                    child: const Icon(Icons.chat),
+                  )
+                : FloatingActionButton.extended(
+                    tooltip: 'WhatsApp Support ($studioWhatsAppDisplay)',
+                    backgroundColor: const Color(0xFF25D366),
+                    foregroundColor: Colors.white,
+                    onPressed: () => openWhatsAppSupport(),
+                    icon: const Icon(Icons.chat),
+                    label: const Text('WhatsApp Support', style: TextStyle(fontWeight: FontWeight.w700)),
+                  ),
+            bottomNavigationBar: isWide
+                ? Container(
+                    color: BrandColors.parchmentBox,
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Flexible(
+                          child: InkWell(
+                            onTap: () => openWhatsAppSupport(),
+                            child: const Text(
+                              'TRANSCENDENTAL PAINTINGS · Made by Drashti · WhatsApp $studioWhatsAppDisplay · @transcendental_paintings',
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 12),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        TextButton.icon(
+                          onPressed: _toggleStudioLogin,
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          icon: Icon(
+                            cmsVisible ? Icons.visibility_off_outlined : Icons.lock_outline,
+                            size: 14,
+                            color: BrandColors.cobaltMuted,
+                          ),
+                          label: Text(
+                            cmsVisible ? 'Hide Studio Login' : 'Studio Login',
+                            style: const TextStyle(fontSize: 11.5, color: BrandColors.cobaltMuted),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : NavigationBar(
+                    selectedIndex: activeTab,
+                    onDestinationSelected: (i) => _navigate(i),
+                    backgroundColor: BrandColors.parchmentBox,
+                    labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+                    destinations: [
+                      const NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
+                      const NavigationDestination(icon: Icon(Icons.storefront_outlined), label: 'Shop'),
+                      const NavigationDestination(icon: Icon(Icons.menu_book_outlined), label: 'Journal'),
+                      const NavigationDestination(icon: Icon(Icons.info_outline), label: 'About'),
+                      const NavigationDestination(icon: Icon(Icons.support_agent_outlined), label: 'Support'),
+                      if (cmsVisible)
+                        const NavigationDestination(icon: Icon(Icons.dashboard_customize_outlined), label: 'CMS'),
+                    ],
                   ),
           );
         },
@@ -325,7 +273,7 @@ class _TranscendentalPaintingsAppState extends State<TranscendentalPaintingsApp>
     );
   }
 
-  Widget _navBtn(String label, int idx, int activeTab, bool isAbout) {
+  Widget _navBtn(String label, int idx, int activeTab) {
     final active = activeTab == idx;
     return TextButton(
       onPressed: () => _navigate(idx),
@@ -336,7 +284,7 @@ class _TranscendentalPaintingsAppState extends State<TranscendentalPaintingsApp>
           letterSpacing: 1.2,
           fontWeight: active ? FontWeight.w700 : FontWeight.w500,
           decoration: active ? TextDecoration.underline : TextDecoration.none,
-          color: isAbout ? Colors.white : BrandColors.cobalt,
+          color: BrandColors.cobalt,
         ),
       ),
     );

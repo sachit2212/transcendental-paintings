@@ -269,17 +269,21 @@ void main() {
     expect(find.textContaining('TP-BLK-1001'), findsOneWidget);
   });
 
-  testWidgets('AboutPage renders full-bleed fisheye view and scrolls smoothly', (tester) async {
+  testWidgets('AboutPage renders brand-guidelines layout and Drashti brief on mobile', (tester) async {
+    tester.view.physicalSize = const Size(375, 812);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
     await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(body: AboutPage()),
+      MaterialApp(
+        theme: BrandTheme.light(),
+        home: Scaffold(body: AboutPage(onNavigate: (_) {})),
       ),
     );
-    await tester.pump();
-    expect(find.byType(AboutPage), findsOneWidget);
-    expect(find.byType(SingleChildScrollView), findsOneWidget);
-    await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -350));
-    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.text('Made by Drashti'), findsOneWidget);
+    expect(find.textContaining('film and television industry'), findsOneWidget);
+    expect(find.textContaining('actors, singers, and performers'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
